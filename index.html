@@ -85,7 +85,7 @@ details{margin:6px 0}summary{color:var(--muted);font-size:14px;cursor:pointer;pa
 .tok.in{border-color:var(--acc)}
 .prev{font-size:13.5px;color:var(--muted);margin-bottom:6px}
 .prev div{padding:2px 0}
-.done{padding:8px 10px;margin-top:8px;background:var(--acc2)}
+.qdone{padding:8px 10px;margin-top:8px;background:var(--acc2)}
 .empty{padding:28px 0;text-align:center}
 .gate{display:block;width:100%;text-align:left;border-left:4px solid var(--line)}
 .gate .row{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:4px}
@@ -448,7 +448,7 @@ function stopHtml(v, i) {
     const r = grade(v.key, i), q = p.quiz, st = QS[`${v.key}|${i}`];
     let body = '';
     if (q && st && !st.done) body = `<div class="sq">${stepHtml(st, q)}<div class="acts"><button class="pill" data-q="quit">いったんやめる</button></div></div>`;
-    else if (st && st.done) body = `<div class="done">${st.miss ? '△ 最後まで解けた。もう一度やって、どの手順も一発で通れば ○ になる。' : '○ 今回はどの手順も一発で正解。'}</div>`;
+    else if (st && st.done) body = `<div class="qdone">${st.miss ? '△ 最後まで解けた。もう一度やって、どの手順も一発で通れば ○ になる。' : '○ 今回はどの手順も一発で正解。'}</div>`;
     return `<div class="panel stop ${r ? 'g-' + r : ''}" data-i="${i}"><div class="stop-h"><b>${esc(p.label)}</b>${p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ''}${r ? `<span class="res">${GR[r]}</span>` : ''}</div>
       <div class="tx">${tx(p.text)}</div>${p.hint ? `<details><summary>ノートの誘導</summary><div class="tx">${tx(p.hint)}</div></details>` : ''}${body}
       <div class="acts">${q && !(st && !st.done) ? `<button class="btn" data-q="start"><span>${r || st ? 'もう一度解く' : '手順を選んで解く'}</span></button>` : ''}${!q ? '<span class="muted small">選んで解く版は準備中</span>' : ''}</div>
