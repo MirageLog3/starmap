@@ -111,6 +111,53 @@ details{margin:6px 0}summary{color:var(--muted);font-size:14px;cursor:pointer;pa
 .kai .kb .pbar{margin:0}
 .vrow .du{margin-left:auto;padding-left:8px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:2px}
 .kai .kc,.lec .cnt{font-variant-numeric:tabular-nums}
+/* ===== PC 版に寄せた見た目（2026-12-01）：星空の地、平行四辺形の札とボタン、太い斜体の数字 ===== */
+:root{--ink2:#061433;--slant:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+html{background:#030b22}
+body{background:transparent;font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",sans-serif;font-feature-settings:"palt"}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none}
+body::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:repeating-linear-gradient(-62deg,rgba(215,232,255,.03) 0 1px,transparent 1px 26px)}
+h1{font-weight:700;font-size:34px;letter-spacing:0;margin:10px 0 8px}
+h2{font-weight:700;font-size:20px;margin:28px 0 10px}
+h2.sh{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.lbl{display:inline-block;background:#fff;color:var(--ink2);clip-path:var(--slant);padding:3px 18px 3px 13px;font-size:11.5px;font-weight:700;letter-spacing:.3em;font-style:normal;line-height:1.6}
+.lbl.c{background:var(--acc);letter-spacing:.15em;font-style:italic;font-size:13px}
+.panel{background:rgba(9,26,66,.92)}
+.next{border-left:0;border-top:3px solid var(--acc);clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,0 100%)}
+.next .k{font-size:11.5px;letter-spacing:.3em}
+.stop{border-left:0;border-top:3px solid var(--dim)}
+.stop.g-o{border-top-color:var(--acc)}.stop.g-d{border-top-color:#fff}
+.btn{transform:none;clip-path:var(--slant);background:#fff;color:var(--ink2);font-style:normal;font-weight:700;letter-spacing:.04em;padding:11px 28px}
+.btn>span{transform:none}
+.btn.ghost{background:#fff;color:var(--ink2)}
+.pill{border:0;clip-path:var(--slant);background:rgba(215,232,255,.08);color:var(--ink);font-weight:700;padding:9px 22px}
+.back{display:inline-block;clip-path:var(--slant);background:rgba(215,232,255,.08);color:var(--ink);font-size:14px;padding:8px 22px}
+.seen{display:inline-block;clip-path:var(--slant);background:var(--acc);color:var(--ink2);padding:10px 26px;font-size:15px;font-weight:700}
+.cb{margin:4px 0 14px;font-variant-numeric:tabular-nums}
+.cb .cm{display:flex;align-items:baseline;line-height:1}
+.cb .cm b{font-size:44px;font-weight:700;font-style:italic;color:var(--acc);letter-spacing:-.02em;margin-right:8px}
+.cb .cm span{font-size:16px;font-weight:700;color:var(--muted)}
+.cb .cs{margin-top:8px;font-size:14px;font-weight:700;color:var(--muted)}
+.cb .cs em{font-size:19px;font-style:italic;color:#fff;margin-right:2px}
+.cb .cq{margin-top:14px}
+.cb .cq .lbl{display:block;width:max-content;font-size:11px;letter-spacing:.08em;background:rgba(215,232,255,.1);color:var(--ink);margin-bottom:6px}
+.pbar{height:4px}
+.pbar.q{height:3px}.pbar.q i{background:#fff}
+.cb .pbar{max-width:360px}
+.kai .kn{display:inline-block;clip-path:var(--slant);background:rgba(215,232,255,.08);padding:3px 14px;font-size:13.5px}
+.kai[open] .kn{background:var(--acc);color:var(--ink2)}
+.kai.done .kn{color:var(--acc)}.kai.done[open] .kn{color:var(--ink2)}
+.vrow .no{color:var(--acc);font-weight:700;font-size:12px}
+.vno{margin-top:14px;font-size:12px;font-weight:700;color:var(--acc);letter-spacing:.08em}
+.vt{font-size:23px;font-style:italic;font-weight:700;margin:4px 0 10px;line-height:1.35}
+.player{background:rgba(4,14,40,.97)}
+.tok{border:0;clip-path:var(--slant);background:rgba(215,232,255,.1);padding:8px 16px}
+.tok.in{background:rgba(63,210,255,.28)}
+.sq{background-color:rgba(10,40,110,.55);background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:40px 40px,40px 40px,8px 8px,8px 8px;border-top:2px solid var(--acc);padding:12px;margin-top:10px}
+.choice{background:rgba(215,232,255,.07)}
+.lec .nm{font-style:italic}
+h2.sh .muted{font-style:normal;font-weight:700;font-size:13px}
+.back{min-height:0;padding:7px 20px}
 .login{position:fixed;left:0;right:0;bottom:0;z-index:20;display:none;gap:12px;align-items:center;justify-content:space-between;background:var(--panel2);border-top:1px solid var(--line);padding:12px max(4vw,16px) calc(12px + env(safe-area-inset-bottom,0px))}
 .login.on{display:flex}
 .login .btn{flex:none}
@@ -118,7 +165,7 @@ details{margin:6px 0}summary{color:var(--muted);font-size:14px;cursor:pointer;pa
 </head>
 <body>
 <div class="login" id="login"><span class="small">Drive とつなぐには Google でログイン</span><button class="btn" id="loginBtn"><span>Google でログイン</span></button></div>
-<div class="wrap" id="app"><h1>大学物理の星図</h1><p class="st" id="boot">読み込んでいる…</p></div>
+<canvas id="sky"></canvas><div class="wrap" id="app"><h1>大学物理の星図</h1><p class="st" id="boot">読み込んでいる…</p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script>
 {
@@ -277,11 +324,29 @@ function nextVid() {
   for (const L of D.lectures) { const n = vids(L.name).find(v => !seen(v.key)); if (n) return n; }
   return D.videos[0];
 }
+// ---------- 背景の星（PC 版と同じ色の地。電池のために瞬きはしない） ----------
+(function sky() {
+  const c = document.getElementById('sky'); if (!c) return; const g = c.getContext('2d');
+  function draw() {
+    const d = Math.min(devicePixelRatio || 1, 2), w = innerWidth, h = innerHeight; c.width = w * d; c.height = h * d;
+    const bg = g.createLinearGradient(0, 0, c.width * .4, c.height); bg.addColorStop(0, '#0d2a6e'); bg.addColorStop(.55, '#071a45'); bg.addColorStop(1, '#030b22'); g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height);
+    g.save(); g.translate(-.12 * c.width, c.height * .9); g.rotate(-14 * Math.PI / 180); const band = g.createLinearGradient(0, 0, c.width * .8, 0); band.addColorStop(0, 'rgba(63,210,255,.13)'); band.addColorStop(1, 'rgba(63,210,255,0)'); g.fillStyle = band; g.fillRect(0, 0, c.width * .8, c.height * .3); g.restore();
+    let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+    for (let i = 0, n = Math.round(w * h / 3000); i < n; i++) { g.fillStyle = `rgba(225,240,255,${.12 + .3 * rnd()})`; g.beginPath(); g.arc(rnd() * c.width, rnd() * c.height, (rnd() * 1.1 + .2) * d, 0, 7); g.fill(); }
+  }
+  let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(draw, 150); }); draw();
+})();
+// 数字の見出し（PC の星図の左上と同じ形）
+function countHtml(list) {
+  const sn = list.filter(v => seen(v.key)), a = minOf(sn), b = minOf(list);
+  const q = list.reduce((t, v) => t + v.stops.length, 0), qo = list.reduce((t, v) => t + v.stops.filter((_, i) => grade(v.key, i) === 'o').length, 0);
+  return `<div class="cb"><div class="cm"><b>${sn.length}</b><span>/ ${list.length} 本</span></div><div class="cs"><em>${a}</em> / ${b} 分 見た${b > a ? `（残り ${b - a} 分）` : ''}</div>${barHtml(list)}${q ? `<div class="cq"><span class="lbl">止めて解く</span><div class="cs"><em>${qo}</em> / ${q} 問 解けた</div><div class="pbar q"><i style="width:${(qo / q * 100).toFixed(1)}%"></i></div></div>` : ''}</div>`;
+}
 function home() {
   view = { name: 'home' };
   const nv = nextVid(), L = D.lectures.find(x => x.name === nv.lecture) || { const: '' };
   const all = D.videos.length, sn = D.videos.filter(v => seen(v.key)).length;
-  let h = `<h1>大学物理の星図</h1><p class="st">${progTxt(D.videos, true)}　・　PC の書き出し ${esc(new Date(D.at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }))}</p>${barHtml(D.videos)}
+  let h = `<span class="lbl">GALAXY</span><h1>大学物理の星図</h1>${countHtml(D.videos)}<p class="st">PC の書き出し ${esc(new Date(D.at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }))}</p>
     <button class="panel next" data-open="${esc(nv.key)}"><div class="k">次に見る</div><div class="t">${esc(nv.lecture)} ${label(nv)}　${esc(nv.title)}</div>${starsHtml(vids(nv.lecture))}<div class="small muted" style="margin-top:6px">${esc(L.const)}</div></button>`;
   for (const r of D.regions) {
     const ls2 = D.lectures.filter(l => l.region === r.id); if (!ls2.length) continue;
@@ -293,7 +358,7 @@ function home() {
 function lecture(name) {
   view = { name: 'lec', lec: name };
   const L = D.lectures.find(x => x.name === name) || { const: name }, vl = vids(name);
-  let h = `<div class="top"><button class="back" data-home>← 星図</button></div><h1>${esc(L.const)}</h1><p class="st">${esc(name)}　${progTxt(vl, true)}　・　止めて解く ${vl.reduce((a, v) => a + v.stops.filter((_, i) => grade(v.key, i) === 'o').length, 0)} / ${vl.reduce((a, v) => a + v.stops.length, 0)} 問</p>${barHtml(vl)}<div class="panel" style="padding-block:4px">`;
+  let h = `<div class="top"><button class="back" data-home>← 星図</button></div><div style="margin-top:14px"><span class="lbl">${esc(name)}</span></div><h1>${esc(L.const)}</h1>${countHtml(vl)}<div class="panel" style="padding-block:4px">`;
   // 回ごとに畳む。開いておくのは、まだ見ていない動画がある最初の回（全部見たら最後の回）
   const nos = [...new Set(vl.map(v => v.no))], openNo = (vl.find(v => !seen(v.key)) || vl[vl.length - 1] || {}).no;
   h = h.replace(/<div class="panel" style="padding-block:4px">$/, '') + gatesHtml(name);
@@ -327,8 +392,8 @@ async function openVideo(key) {
 function renderVideo(first) {
   const v = curVid, l = vids(v.lecture), i = l.indexOf(v), pv = l[i - 1], nx = l[i + 1];
   const L = D.lectures.find(x => x.name === v.lecture) || { const: v.lecture };
-  const info = `<div class="vt">${esc(v.lecture)} ${label(v)}　${esc(v.title)}</div>
-    <div class="acts">${seen(v.key) ? '<span class="seen">✦ 見た</span>' : '<button class="btn ghost" data-seen><span>✓ 見た</span></button>'}
+  const info = `<div class="vno">${esc(v.lecture)}　${label(v)}<span class="muted" style="float:right;font-weight:400">${i + 1} / ${l.length}</span></div><div class="vt">${esc(v.title)}</div>
+    <div class="acts">${seen(v.key) ? '<span class="seen">✦ 見た</span>' : '<button class="btn" data-seen><span>✓ 見た</span></button>'}
       ${pv ? `<button class="pill" data-open="${esc(pv.key)}">← 前</button>` : ''}${nx ? `<button class="pill" data-open="${esc(nx.key)}">次 →</button>` : ''}</div>
     <div id="stops">${stopsHtml(v)}</div>`;
   if (first) {
@@ -362,7 +427,7 @@ function stepHtml(st, q) {
 const GR = { o: '○ 解けた', d: '△ 途中で間違えた' };
 function stopsHtml(v) {
   if (!v.stops.length) return '';
-  return `<h2>▶ 止めて解く <span class="muted small">${v.stops.filter((_, i) => grade(v.key, i) === 'o').length} / ${v.stops.length} 問</span></h2>` + v.stops.map((p, i) => {
+  return `<h2 class="sh"><span class="lbl c">▶ 止めて解く</span><span class="muted small">${v.stops.filter((_, i) => grade(v.key, i) === 'o').length} / ${v.stops.length} 問 解けた</span></h2>` + v.stops.map((p, i) => {
     const r = grade(v.key, i), q = p.quiz, st = QS[`${v.key}|${i}`];
     let body = '';
     if (q && st && !st.done) body = `<div class="sq">${stepHtml(st, q)}<div class="acts"><button class="pill" data-q="quit">いったんやめる</button></div></div>`;
@@ -412,8 +477,8 @@ function gState(g) {
 }
 function gatesHtml(lec) {
   const gs = gates(lec); if (!gs.length) return '';
-  return `<h2>区切りテスト</h2>` + gs.map(g => { const st = gState(g), vs = D.videos.filter(v => v.lecture === lec && v.no >= g.from && v.no <= g.to), w = vs.filter(v => seen(v.key)).length;
-    return `<button class="panel gate g-${st.key}" ${st.key === 'soon' ? 'disabled' : `data-gate="${esc(g.id)}"`}><div class="row"><b>${esc(g.name)}</b><span class="gs">${st.label}</span></div><div class="small muted">第${g.from}〜${g.to}回・${g.items.length || '–'} 問　／　動画 ${w}/${vs.length} 本見た</div></button>`; }).join('') + '<h2>動画</h2>';
+  return `<h2><span class="lbl c">区切りテスト</span></h2>` + gs.map(g => { const st = gState(g), vs = D.videos.filter(v => v.lecture === lec && v.no >= g.from && v.no <= g.to), w = vs.filter(v => seen(v.key)).length;
+    return `<button class="panel gate g-${st.key}" ${st.key === 'soon' ? 'disabled' : `data-gate="${esc(g.id)}"`}><div class="row"><b>${esc(g.name)}</b><span class="gs">${st.label}</span></div><div class="small muted">第${g.from}〜${g.to}回・${g.items.length || '–'} 問　／　動画 ${w}/${vs.length} 本見た</div></button>`; }).join('') + '<h2><span class="lbl c">動画</span></h2>';
 }
 let gS = null; // { id, iid, st, verdict, why }
 const gSteps = it => it.steps && it.steps.length ? it.steps : [{ kind: 'pick', ask: '', choices: it.choices || [] }];
