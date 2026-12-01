@@ -158,6 +158,9 @@ h2.sh{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .lec .nm{font-style:italic}
 h2.sh .muted{font-style:normal;font-weight:700;font-size:13px}
 .back{min-height:0;padding:7px 20px}
+/* 式の途中で折り返さない。長い式は横にスクロール */
+math{white-space:nowrap}math *{overflow-wrap:normal;word-break:normal}
+.tx,.sq-ask,.sq-aim,.fb,.prev,.choice,.build{overflow-x:auto}
 /* iPad の横向きなど広い画面：動画は PC みたいに左に動画、右に止めて解く */
 @media (min-width:1000px){
 .wrap.vpage{max-width:1240px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:0 28px;align-items:start}
