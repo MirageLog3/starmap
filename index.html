@@ -131,14 +131,45 @@ const HERE = location.origin + location.pathname;
 const lsx = { get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }, del(k) { try { localStorage.removeItem(k); } catch (_) {} } };
 let tok = null;
 try { const t = JSON.parse(lsx.get('starmap-tok')); if (t && t.t && t.exp > Date.now() + 60000) tok = t; } catch (_) {}
-(function readHash() {
-  if (!location.hash.includes('access_token=')) return;
-  const h = new URLSearchParams(location.hash.slice(1)), st = h.get('state'), want = lsx.get('starmap-oauth-state');
+// 長持ちするログイン：中継（Cloudflare Worker）がコードを長持ちする鍵に換えて預かり、こちらは合言葉 sid だけ持つ。
+// 中継がまだ無い・使えないときは、今までどおり1時間ごとにボタン
+const AUTH = 'https://starmap-auth.kane0-4771ryo.workers.dev/';
+let sid = lsx.get('starmap-sid') || null;
+const saveTok = (t, ex) => { tok = { t, exp: Date.now() + (+(ex || 3600) - 60) * 1000 }; lsx.set('starmap-tok', JSON.stringify(tok)); };
+async function authPost(path, body) {
+  const r = await fetch(AUTH + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  let j = {}; try { j = await r.json(); } catch (_) {} return [r.status, j];
+}
+let refreshing = null;
+// 鍵が切れていたら、合言葉で黙って取り直す。取れたら true
+function ensureToken() {
+  if (tok && tok.exp > Date.now()) return Promise.resolve(true);
+  if (!sid || !AUTH) return Promise.resolve(false);
+  return refreshing || (refreshing = (async () => {
+    try {
+      const [st, j] = await authPost('refresh', { sid });
+      if (st === 200 && j.access_token) { saveTok(j.access_token, j.expires_in); showLogin(false); return true; }
+      if (st === 401) { sid = null; lsx.del('starmap-sid'); }
+    } catch (_) {}
+    return false;
+  })().finally(() => { refreshing = null; }));
+}
+// Google から戻ってきたとき：?code=（長持ち）か #access_token=（1時間）
+const returned = (async function readReturn() {
+  const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1));
+  const st = q.get('state') || h.get('state'), want = lsx.get('starmap-oauth-state');
+  if (!st) return;
   history.replaceState(null, '', HERE);
   lsx.del('starmap-oauth-state');
-  if (!st || st !== want || !h.get('access_token')) return;
-  tok = { t: h.get('access_token'), exp: Date.now() + (+(h.get('expires_in') || 3600) - 60) * 1000 };
-  lsx.set('starmap-tok', JSON.stringify(tok));
+  if (st !== want) return;
+  if (h.get('access_token')) return saveTok(h.get('access_token'), h.get('expires_in'));
+  if (q.get('code') && AUTH) {
+    try {
+      const [s2, j] = await authPost('exchange', { code: q.get('code') });
+      if (s2 === 200 && j.access_token) { saveTok(j.access_token, j.expires_in); if (j.sid) { sid = j.sid; lsx.set('starmap-sid', sid); } return; }
+      if (s2 === 501) lsx.set('starmap-nolong', '1');
+    } catch (_) {}
+  }
 })();
 function showLogin(on = true) { document.getElementById('login').classList.toggle('on', on); }
 function startLogin() {
@@ -146,14 +177,17 @@ function startLogin() {
   lsx.set('starmap-oauth-state', st);
   lsx.set('starmap-resume', JSON.stringify(view));
   pushNow();
-  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: CLIENT_ID, redirect_uri: HERE, response_type: 'token', scope: SCOPE, include_granted_scopes: 'true', state: st });
+  const long = AUTH && !lsx.get('starmap-nolong');
+  const p = { client_id: CLIENT_ID, redirect_uri: HERE, scope: SCOPE, include_granted_scopes: 'true', state: st };
+  Object.assign(p, long ? { response_type: 'code', access_type: 'offline', prompt: 'consent' } : { response_type: 'token' });
+  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams(p);
 }
 document.getElementById('loginBtn').onclick = startLogin;
 const needLogin = () => { tok = null; lsx.del('starmap-tok'); showLogin(); const e = new Error('ログインが切れた（下のボタンからもう一度）'); e.login = true; return e; };
-async function api(path, opt = {}) {
-  if (!tok || tok.exp < Date.now()) throw needLogin();
+async function api(path, opt = {}, again = true) {
+  if (!(await ensureToken())) throw needLogin();
   const r = await fetch('https://www.googleapis.com/' + path, { ...opt, headers: { ...(opt.headers || {}), Authorization: 'Bearer ' + tok.t } });
-  if (r.status === 401) throw needLogin();
+  if (r.status === 401) { tok = null; lsx.del('starmap-tok'); if (again && sid) return api(path, opt, false); throw needLogin(); }
   if (!r.ok) { let m = ''; try { m = (await r.json()).error.message; } catch (_) {} throw new Error(`Drive ${r.status} ${m}`); }
   return r;
 }
@@ -182,7 +216,7 @@ function save() {
 // スマホで進めた分を Drive の 授業資料\_スマホ\ に置く。PC 版が起動時・戻ってきたときに取り込んで消す
 let folderId = null;
 async function pushDrive() {
-  if (!dirty || !tok) return; dirty = false;
+  if (!dirty || !(tok || sid)) return; dirty = false;
   try {
     if (!folderId) { const f = await findOne("name = '_スマホ' and mimeType = 'application/vnd.google-apps.folder'"); folderId = f && f.id; }
     if (!folderId) throw new Error('no folder');
@@ -459,16 +493,17 @@ async function loadData() {
     if (dirty || Object.keys(P.w).length) { dirty = true; pushDrive(); }
   } catch (e) { if (!D) bootMsg(e.login ? 'Google でログインすると、Drive から星図のデータを読む' : '読み込めなかった：' + (e.message || e), !e.login); }
 }
-(() => {
+(async () => {
+  await returned;
   // ログインから戻ってきたら、出かける前の画面に戻す
   let rv = null; try { rv = JSON.parse(lsx.get('starmap-resume')); } catch (_) {} lsx.del('starmap-resume');
   if (D && rv) try { if (rv.name === 'vid') openVideo(rv.key); else if (rv.name === 'lec') lecture(rv.lec); else if (rv.name === 'gate') gateView(rv.id); } catch (_) { home(); }
-  if (!tok) { showLogin(); if (!D) bootMsg('Google でログインすると、Drive から星図のデータを読む'); return; }
+  if (!(await ensureToken())) { showLogin(); if (!D) bootMsg('Google でログインすると、Drive から星図のデータを読む'); return; }
   if (!D) bootMsg('Drive から星図のデータを読んでいる…');
   loadData();
 })();
 // 1時間でトークンが切れる。開き直したときにもう一度データを見に行く
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && tok) loadData(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (tok || sid)) loadData(); });
 }
 </script>
 </body>
