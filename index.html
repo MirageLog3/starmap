@@ -448,7 +448,7 @@ function stopHtml(v, i) {
     const r = grade(v.key, i), q = p.quiz, st = QS[`${v.key}|${i}`];
     let body = '';
     if (q && st && !st.done) body = `<div class="sq">${stepHtml(st, q)}<div class="acts"><button class="pill" data-q="quit">いったんやめる</button></div></div>`;
-    else if (st && st.done) body = `<div class="done">${st.miss ? '△ 最後まで解けた。もう一度やって1回で通れば ○ になる。' : '○ 1回目で全部正解。'}</div>`;
+    else if (st && st.done) body = `<div class="done">${st.miss ? '△ 最後まで解けた。もう一度やって、どの手順も一発で通れば ○ になる。' : '○ 今回はどの手順も一発で正解。'}</div>`;
     return `<div class="panel stop ${r ? 'g-' + r : ''}" data-i="${i}"><div class="stop-h"><b>${esc(p.label)}</b>${p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ''}${r ? `<span class="res">${GR[r]}</span>` : ''}</div>
       <div class="tx">${tx(p.text)}</div>${p.hint ? `<details><summary>ノートの誘導</summary><div class="tx">${tx(p.hint)}</div></details>` : ''}${body}
       <div class="acts">${q && !(st && !st.done) ? `<button class="btn" data-q="start"><span>${r || st ? 'もう一度解く' : '手順を選んで解く'}</span></button>` : ''}${!q ? '<span class="muted small">選んで解く版は準備中</span>' : ''}</div>
