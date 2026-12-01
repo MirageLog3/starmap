@@ -304,7 +304,8 @@ function texCmd(s, name, fn) {
   return out + s.slice(i);
 }
 // KaTeX の見た目の CSS は読み込めないので、iPhone がそのまま描ける MathML で出す
-const km = (m, disp) => { if (window.katex) try { return katex.renderToString(m, { output: 'mathml', throwOnError: false, displayMode: disp }); } catch (_) {} return esc(disp ? `$$${m}$$` : `$${m}$`); };
+const KM = new Map();
+const km = (m, disp) => { const k = (disp ? 'D' : 'I') + m; if (KM.has(k)) return KM.get(k); if (window.katex) try { const h = katex.renderToString(m, { output: 'mathml', throwOnError: false, displayMode: disp }); KM.set(k, h); return h; } catch (_) {} return esc(disp ? `$$${m}$$` : `$${m}$`); };
 const holeInMath = a => `\\boxed{${a.split(/(\$[^$]*\$)/).map(x => x.startsWith('$') ? x.slice(1, -1) : (x.trim() ? `\\text{${x}}` : '')).join('') || '\\;'}}`;
 function tx(src) {
   const keep = [], put = h => `\u0000${keep.push(h) - 1}\u0000`; let s = String(src || '');
@@ -436,7 +437,11 @@ function stepHtml(st, q) {
 const GR = { o: '○ 解けた', d: '△ 途中で間違えた' };
 function stopsHtml(v) {
   if (!v.stops.length) return '';
-  return `<h2 class="sh"><span class="lbl c">▶ 止めて解く</span><span class="muted small">${v.stops.filter((_, i) => grade(v.key, i) === 'o').length} / ${v.stops.length} 問 解けた</span></h2>` + v.stops.map((p, i) => {
+  return `<h2 class="sh"><span class="lbl c">▶ 止めて解く</span><span class="muted small">${v.stops.filter((_, i) => grade(v.key, i) === 'o').length} / ${v.stops.length} 問 解けた</span></h2>` + v.stops.map((_, i) => stopHtml(v, i)).join('');
+}
+// 1問ぶん。押したときはここだけ描き直す
+function stopHtml(v, i) {
+  const p = v.stops[i];
     const r = grade(v.key, i), q = p.quiz, st = QS[`${v.key}|${i}`];
     let body = '';
     if (q && st && !st.done) body = `<div class="sq">${stepHtml(st, q)}<div class="acts"><button class="pill" data-q="quit">いったんやめる</button></div></div>`;
@@ -445,7 +450,6 @@ function stopsHtml(v) {
       <div class="tx">${tx(p.text)}</div>${p.hint ? `<details><summary>ノートの誘導</summary><div class="tx">${tx(p.hint)}</div></details>` : ''}${body}
       <div class="acts">${q && !(st && !st.done) ? `<button class="btn" data-q="start"><span>${r || st ? 'もう一度解く' : '手順を選んで解く'}</span></button>` : ''}${!q ? '<span class="muted small">選んで解く版は準備中</span>' : ''}</div>
       ${p.answer ? `<details ${st && st.done ? 'open' : ''}><summary>答え</summary><div class="tx">${tx(p.answer)}</div></details>` : ''}</div>`;
-  }).join('');
 }
 function quiz(i, a, bt) {
   const v = curVid, q = v.stops[i].quiz, id = `${v.key}|${i}`;
@@ -468,7 +472,8 @@ function quiz(i, a, bt) {
     }
   }
   const box = $app.querySelector(`.stop[data-i="${i}"]`), y = box.getBoundingClientRect().top;
-  renderVideo(false);
+  if (a === 'next' && QS[id] && QS[id].done) renderVideo(false);
+  else { const t = document.createElement('div'); t.innerHTML = stopHtml(v, i); const nb = t.firstElementChild; box.replaceWith(nb); nb.querySelectorAll('[data-q]').forEach(b => b.onclick = () => quiz(i, b.dataset.q, b)); }
   const nb = $app.querySelector(`.stop[data-i="${i}"]`); scrollBy(0, nb.getBoundingClientRect().top - y);
 }
 
