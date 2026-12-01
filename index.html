@@ -471,7 +471,7 @@ function quiz(i, a, bt) {
     } else if (a === 'next') {
       st.fb = null; st.picked = []; st.built = [];
       if (st.step + 1 < q.steps.length) st.step++;
-      else { st.done = true; const g = P.s[v.key] || (P.s[v.key] = {}); const r = st.miss ? 'd' : 'o'; if (r === 'o' || !g[i]) g[i] = r; save(); }
+      else { st.done = true; const g = P.s[v.key] || (P.s[v.key] = {}); const r = st.miss ? 'd' : 'o'; if (r === 'o' || !g[i]) g[i] = r; if (!seen(v.key) && solved(v)) P.w[v.key] = Date.now(); save(); }
     }
   }
   const box = $app.querySelector(`.stop[data-i="${i}"]`), y = box.getBoundingClientRect().top;
