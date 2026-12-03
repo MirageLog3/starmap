@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ナブラ早押し</title>
+<meta name="theme-color" content="#06122e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="∇早押し">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script src="katex/katex.min.js"></script>
+<style>
+/* 星図スマホ版と同じ色・形（深い青、白、シアン、ミスだけ赤） */
+:root{color-scheme:dark;--bg:#06122e;--panel:rgb(9,26,66);--panel2:rgb(14,36,86);--ink:#eaf3ff;--muted:#9fb3d6;--dim:#5f7296;--acc:#3fd2ff;--acc2:rgba(63,210,255,.16);--red:#ff5a6e;--gold:#ffd166;--line:rgba(215,232,255,.14)}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--ink);margin:0;height:100%}
+body{font:16px/1.6 "Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI",sans-serif;-webkit-text-size-adjust:100%;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding-top:calc(14px + env(safe-area-inset-top,0px));padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:30px;font-style:italic;font-weight:800;margin:6px 0 0;line-height:1.15}
+h2{font-size:17px;font-style:italic;font-weight:800;margin:22px 0 8px}
+.muted{color:var(--muted)}.small{font-size:13px}
+.panel{background:var(--panel);clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%);padding:12px 14px;margin-bottom:8px}
+.btn{font-weight:800;font-style:italic;color:#04122c;background:var(--acc);padding:12px 22px;min-height:48px;transform:skewX(-12deg);display:inline-block}
+.btn>span{display:inline-block;transform:skewX(12deg)}
+.btn.ghost{background:var(--panel2);color:var(--ink)}
+.btn.wide{display:block;width:calc(100% - 16px);margin:0 8px;font-size:18px}
+.katex{white-space:nowrap}
+.mx{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;max-width:100%}
+
+/* ホーム */
+.stage{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border-left:4px solid var(--dim)}
+.stage.mix{border-left-color:var(--acc)}
+.stage .nm{font-weight:800;font-size:16.5px}
+.stage .ds{font-size:12.5px;color:var(--muted)}
+.stage .best{margin-left:auto;text-align:right;font-size:12px;color:var(--muted);white-space:nowrap}
+.stage .best b{display:block;font-size:17px;color:var(--ink);font-style:italic}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{border:1px solid var(--line);padding:8px 14px;min-height:40px;font-size:14px;color:var(--muted)}
+.seg button.on{border-color:var(--acc);color:var(--ink);background:var(--acc2)}
+
+/* プレイ */
+.hud{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.hud .sc{margin-left:auto;font-size:22px;font-weight:800;font-style:italic;color:var(--ink)}
+.hud .q{font-weight:800}
+.hud .pz{border:1px solid var(--line);padding:6px 12px;min-height:36px;font-size:13px}
+.tbar{height:6px;background:rgba(215,232,255,.1);margin:8px 0 6px;overflow:hidden}
+.tbar i{display:block;height:100%;width:100%;background:var(--acc);transform-origin:left}
+.tbar.low i{background:var(--red)}
+.combo{height:26px;font-weight:800;font-style:italic;color:var(--gold);font-size:18px;text-align:right}
+.combo.pop{animation:pop .3s}
+@keyframes pop{0%{transform:scale(1.5)}100%{transform:scale(1)}}
+.qcard{flex:1;display:flex;flex-direction:column;justify-content:center;padding:8px 0 14px}
+.qk{font-size:12.5px;color:var(--acc);font-weight:800;margin-bottom:6px}
+.qt{font-size:16px;margin-bottom:10px;line-height:1.55}
+.qm{font-size:24px;text-align:center;padding:10px 0}
+.opts{display:grid;gap:8px}
+.opt{display:block;width:100%;min-height:58px;padding:10px 14px;background:var(--panel2);text-align:center;font-size:19px;border-left:4px solid transparent;transition:background .12s}
+.opt:active{background:rgb(22,50,110)}
+.opt.ok{background:rgba(63,210,255,.28);border-left-color:var(--acc)}
+.opt.ng{background:rgba(255,90,110,.22);border-left-color:var(--red)}
+.opt.dimmed{opacity:.45}
+.opt .tx{font-size:16px;font-weight:700}
+.shake{animation:shake .35s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.gain{position:fixed;left:50%;top:38%;transform:translateX(-50%);font-size:30px;font-weight:800;font-style:italic;color:var(--acc);pointer-events:none;animation:gain .6s forwards;text-shadow:0 0 12px rgba(63,210,255,.6)}
+@keyframes gain{0%{opacity:0;transform:translate(-50%,10px)}30%{opacity:1}100%{opacity:0;transform:translate(-50%,-30px)}}
+.exp{margin-top:10px;border-left:4px solid var(--red)}
+.exp .hd{font-weight:800;color:var(--red);font-size:14px;margin-bottom:4px}
+.exp .ln{padding:3px 0;font-size:15px}
+.exp .ln .katex{font-size:1.05em}
+.exp .tip{margin-top:6px;font-size:13.5px;color:var(--gold)}
+.pause{position:fixed;inset:0;background:rgba(4,10,30,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:20}
+
+/* 結果 */
+.big{font-size:52px;font-weight:800;font-style:italic;line-height:1.1}
+.new{color:var(--gold);font-weight:800;font-style:italic}
+.kv{display:flex;gap:18px;margin:8px 0 4px}
+.kv div{font-size:12.5px;color:var(--muted)}
+.kv b{display:block;font-size:22px;color:var(--ink);font-style:italic}
+.rv .q{font-size:14px;margin-bottom:4px}
+.rv .a{font-size:15px}
+.row{display:flex;gap:10px;margin-top:14px}
+.row .btn{flex:1;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+"use strict";
+/* ========== 数式 ========== */
+const K = s => { try { return katex.renderToString(s, {throwOnError:false}); } catch(e) { return s; } };
+// 文中の $...$ を数式に
+const T = s => s.replace(/\$([^$]+)\$/g, (_, m) => K(m));
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ========== 多項式（x, y, z の単項式の和） ========== */
+// term: {c: 係数, e: [xの次数, yの次数, zの次数]}
+const V = ["x","y","z"];
+function norm(p){
+  const m = new Map();
+  for (const t of p) { const k = t.e.join(","); m.set(k, (m.get(k)||0) + t.c); }
+  const out = [];
+  for (const [k,c] of m) if (c !== 0) out.push({c, e:k.split(",").map(Number)});
+  out.sort((a,b)=> (b.e[0]+b.e[1]+b.e[2]) - (a.e[0]+a.e[1]+a.e[2]) || b.e[0]-a.e[0] || b.e[1]-a.e[1]);
+  return out;
+}
+function d(p, i){ // ∂/∂(x_i)
+  return norm(p.filter(t=>t.e[i]>0).map(t=>{ const e=t.e.slice(); e[i]--; return {c:t.c*t.e[i], e}; }));
+}
+function dSloppy(p, i){ // 次数を前に出し忘れる間違い
+  return norm(p.filter(t=>t.e[i]>0).map(t=>{ const e=t.e.slice(); e[i]--; return {c:t.c, e}; }));
+}
+const add = (...ps) => norm([].concat(...ps));
+const neg = p => p.map(t=>({c:-t.c, e:t.e}));
+const sub = (a,b) => add(a, neg(b));
+const scale = (p,k) => norm(p.map(t=>({c:t.c*k, e:t.e})));
+function tex(p){
+  if (!p.length) return "0";
+  return p.map((t,j)=>{
+    let mon = t.e.map((n,i)=> n===0 ? "" : n===1 ? V[i] : V[i]+"^{"+n+"}").join("");
+    let a = Math.abs(t.c);
+    let co = (a===1 && mon) ? "" : String(a);
+    let sg = t.c<0 ? "-" : (j ? "+" : "");
+    return sg + co + mon;
+  }).join(" ");
+}
+const vtex = v => "\\left(" + v.map(tex).join(",\\ ") + "\\right)";
+const key = p => tex(p);
+const vkey = v => v.map(tex).join("|");
+const ri = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+const pick = a => a[Math.floor(Math.random()*a.length)];
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function mono(maxDeg, mustHave){
+  for(;;){
+    const e=[0,0,0];
+    const deg = ri(1,maxDeg);
+    for(let k=0;k<deg;k++) e[ri(0,2)]++;
+    if (mustHave!=null && e[mustHave]===0) continue;
+    if (Math.max(...e)>3) continue;
+    return {c:ri(1,3), e};
+  }
+}
+
+// 4択をそろえる：正解＋間違い候補から重複なしで3つ
+function fill(correct, cands, keyf, extra){
+  const seen = new Set([keyf(correct)]); const out=[];
+  const tryAdd = c => { if (c==null || out.length===3) return; const k=keyf(c); if (seen.has(k)) return; seen.add(k); out.push(c); };
+  cands.forEach(tryAdd);
+  // 足りないときは定数をずらした形で埋める
+  const one = k => [{c:k, e:[0,0,0]}];
+  for (let k=1; out.length<3 && k<10; k++) {
+    if (Array.isArray(correct[0])) { const v=correct.slice(); const i=(k-1)%3; v[i]=add(correct[i], one(k%2 ? Math.ceil(k/2) : -Math.ceil(k/2))); tryAdd(v); }
+    else { tryAdd(add(correct, one(k))); tryAdd(add(correct, one(-k))); }
+  }
+  return out;
+}
+
+/* ========== 問題を作る ========== */
+// どの問題も { id, kind, text, math, opts:[latex or {t:"文字"}], ans:0, exp:[説明の行], tip }
+const dx = i => "\\dfrac{\\partial f}{\\partial "+V[i]+"}";
+
+function genGrad(){
+  let f; do { f = norm([mono(3), mono(3)]); } while (f.length<2 || new Set(f.flatMap(t=>t.e.map((n,i)=>n?i:-1)).filter(i=>i>=0)).size<2);
+  const g = [0,1,2].map(i=>d(f,i));
+  const cands = [
+    [0,1,2].map(i=>dSloppy(f,i)),
+    [g[1],g[0],g[2]],
+    [g[0],g[2],g[1]],
+    "SUM",
+    g.map(c=>scale(c,2)),
+    [g[0], neg(g[1]), g[2]],
+  ];
+  const sumP = add(...g);
+  const kf = c => c==="SUM" ? "S:"+key(sumP) : vkey(c);
+  const wr = fill(g, cands, kf);
+  const opts = [vtex(g), ...wr.map(c=> c==="SUM" ? tex(sumP) : vtex(c))];
+  return {id:"gen-grad", kind:"grad を計算", text:"次の $f$ の勾配は？", math:"\\nabla f,\\quad f="+tex(f), opts, ans:0,
+    exp:[ "$\\nabla f=\\left(\\dfrac{\\partial f}{\\partial x},\\dfrac{\\partial f}{\\partial y},\\dfrac{\\partial f}{\\partial z}\\right)$ を1つずつ",
+      ...[0,1,2].map(i=>"$"+dx(i)+"="+tex(g[i])+"$"),
+      "まとめて $\\nabla f="+vtex(g)+"$" ],
+    tip:"grad の答えは必ずベクトル（3成分）。足し算した1つの式になってたら div と混ざってる"};
+}
+function genVec(){
+  // 各成分は 0 か単項式。2つ以上は 0 でない
+  for(;;){
+    const A = [0,1,2].map(()=> Math.random()<0.2 ? [] : norm([mono(3)]));
+    if (A.filter(a=>a.length).length>=2) return A;
+  }
+}
+const Atex = A => "\\mathbf A="+vtex(A);
+function genDiv(){
+  let A, dv;
+  do { A = genVec(); dv = add(d(A[0],0), d(A[1],1), d(A[2],2)); } while (!dv.length && Math.random()<0.8);
+  const cands = [
+    "VEC",
+    add(dSloppy(A[0],0), dSloppy(A[1],1), dSloppy(A[2],2)),
+    add(d(A[0],1), d(A[1],2), d(A[2],0)),
+    add(d(A[0],0), neg(d(A[1],1)), d(A[2],2)),
+    sub(d(A[0],0), d(A[2],2)),
+    scale(dv,2),
+    add(dv,[{c:1,e:[0,0,0]}]),
+  ];
+  const vec = [d(A[0],0), d(A[1],1), d(A[2],2)];
+  const kf = c => c==="VEC" ? "V:"+vkey(vec) : key(c);
+  const wr = fill(dv, cands, kf);
+  const opts = [tex(dv), ...wr.map(c=> c==="VEC" ? vtex(vec) : tex(c))];
+  return {id:"gen-div", kind:"div を計算", text:"次の $\\mathbf A$ の発散は？", math:"\\nabla\\cdot\\mathbf A,\\quad "+Atex(A), opts, ans:0,
+    exp:[ "$\\nabla\\cdot\\mathbf A=\\dfrac{\\partial A_x}{\\partial x}+\\dfrac{\\partial A_y}{\\partial y}+\\dfrac{\\partial A_z}{\\partial z}$（成分と変数をそろえて微分）",
+      "$\\dfrac{\\partial A_x}{\\partial x}="+tex(vec[0])+",\\ \\dfrac{\\partial A_y}{\\partial y}="+tex(vec[1])+",\\ \\dfrac{\\partial A_z}{\\partial z}="+tex(vec[2])+"$",
+      "足して $\\nabla\\cdot\\mathbf A="+tex(dv)+"$" ],
+    tip:"div の答えはスカラー（1つの式）。x 成分は x で、y 成分は y で微分"};
+}
+function curl(A){
+  return [ sub(d(A[2],1), d(A[1],2)), sub(d(A[0],2), d(A[2],0)), sub(d(A[1],0), d(A[0],1)) ];
+}
+function genRot(){
+  let A, c;
+  do { A = genVec(); c = curl(A); } while (c.every(p=>!p.length));
+  const flip = c.map(neg);
+  const cands = [
+    flip,
+    [c[0], neg(c[1]), c[2]],
+    [c[2], c[1], c[0]],
+    "DIV",
+    [ sub(dSloppy(A[2],1), dSloppy(A[1],2)), sub(dSloppy(A[0],2), dSloppy(A[2],0)), sub(dSloppy(A[1],0), dSloppy(A[0],1)) ],
+    [ d(A[2],1), d(A[0],2), d(A[1],0) ],
+    c.map(p=>scale(p,2)),
+  ];
+  const dv = add(d(A[0],0), d(A[1],1), d(A[2],2));
+  const kf = x => x==="DIV" ? "S:"+key(dv) : vkey(x);
+  const wr = fill(c, cands, kf);
+  const opts = [vtex(c), ...wr.map(x=> x==="DIV" ? tex(dv) : vtex(x))];
+  const pd = (i,j) => "\\dfrac{\\partial A_"+V[i]+"}{\\partial "+V[j]+"}";
+  return {id:"gen-rot", kind:"rot を計算", text:"次の $\\mathbf A$ の回転は？", math:"\\nabla\\times\\mathbf A,\\quad "+Atex(A), opts, ans:0,
+    exp:[ "$x$ 成分：$"+pd(2,1)+"-"+pd(1,2)+"="+tex(c[0])+"$",
+      "$y$ 成分：$"+pd(0,2)+"-"+pd(2,0)+"="+tex(c[1])+"$",
+      "$z$ 成分：$"+pd(1,0)+"-"+pd(0,1)+"="+tex(c[2])+"$" ],
+    tip:"rot の x 成分は「y, z の組」：x→y→z→x の順に回して ∂_y A_z − ∂_z A_y。z 成分なら ∂_x A_y − ∂_y A_x"};
+}
+function genLap(){
+  let f, L;
+  do { f = norm([mono(4), mono(3)]); L = add(d(d(f,0),0), d(d(f,1),1), d(d(f,2),2)); } while (f.length<2 || !L.length);
+  const gx = [0,1,2].map(i=>d(d(f,i),i));
+  const cands = [
+    "GRAD",
+    add(...[0,1,2].map(i=>dSloppy(dSloppy(f,i),i))),
+    add(gx[0], gx[1]),
+    add(gx[0], gx[2]),
+    add(gx[1], gx[2]),
+    add(...[0,1,2].map(i=>d(f,i))),
+    scale(L,2),
+  ];
+  const kf = c => c==="GRAD" ? "V:"+vkey(gx) : key(c);
+  const wr = fill(L, cands, kf);
+  const opts = [tex(L), ...wr.map(c=> c==="GRAD" ? vtex(gx) : tex(c))];
+  const d2 = i => "\\dfrac{\\partial^2 f}{\\partial "+V[i]+"^2}";
+  return {id:"gen-lap", kind:"∇² を計算", text:"次の $f$ のラプラシアンは？", math:"\\nabla^2 f,\\quad f="+tex(f), opts, ans:0,
+    exp:[ "$\\nabla^2 f="+d2(0)+"+"+d2(1)+"+"+d2(2)+"$（同じ変数で2回）",
+      "$"+d2(0)+"="+tex(gx[0])+",\\ "+d2(1)+"="+tex(gx[1])+",\\ "+d2(2)+"="+tex(gx[2])+"$",
+      "足して $\\nabla^2 f="+tex(L)+"$" ],
+    tip:"∇² f = ∇·(∇f)。スカラーに grad してから div するので、答えはスカラー"};
+}
+
+/* 手で書いた問題（r=(x,y,z), r=|r|, c は定ベクトル） */
+const R = "\\mathbf r", RH = "\\hat{\\mathbf r}";
+const FIXED = [
+ // ---- 形（スカラー？ベクトル？） ----
+ ...[
+  ["shape-grad","\\nabla f","V","$f$ はスカラー。∇ をスカラーにかける（grad）とベクトル"],
+  ["shape-div","\\nabla\\cdot\\mathbf A","S","ベクトルと ∇ の内積（div）なのでスカラー"],
+  ["shape-rot","\\nabla\\times\\mathbf A","V","ベクトルと ∇ の外積（rot）なのでベクトル"],
+  ["shape-lap","\\nabla^2 f","S","$\\nabla^2 f=\\nabla\\cdot(\\nabla f)$：ベクトル $\\nabla f$ の div なのでスカラー"],
+  ["shape-divf","\\nabla\\cdot f","X","$f$ はスカラー。スカラーとは内積が取れないので意味をなさない"],
+  ["shape-rotf","\\nabla\\times f","X","$f$ はスカラー。スカラーとは外積が取れないので意味をなさない"],
+  ["shape-graddiv","\\nabla(\\nabla\\cdot\\mathbf A)","V","中の $\\nabla\\cdot\\mathbf A$ はスカラー。その grad なのでベクトル"],
+  ["shape-rotdiv","\\nabla\\times(\\nabla\\cdot\\mathbf A)","X","中の $\\nabla\\cdot\\mathbf A$ はスカラー。スカラーの rot は取れない"],
+  ["shape-adv","(\\mathbf A\\cdot\\nabla)\\mathbf B","V","$\\mathbf A\\cdot\\nabla=A_x\\partial_x+A_y\\partial_y+A_z\\partial_z$ はただの微分の組み合わせ。それを $\\mathbf B$ の各成分にかけるのでベクトル"],
+  ["shape-gradAB","\\nabla(\\mathbf A\\cdot\\mathbf B)","V","$\\mathbf A\\cdot\\mathbf B$ はスカラー。その grad なのでベクトル"],
+  ["shape-divAxB","\\nabla\\cdot(\\mathbf A\\times\\mathbf B)","S","$\\mathbf A\\times\\mathbf B$ はベクトル。その div なのでスカラー"],
+  ["shape-rotrot","\\nabla\\times(\\nabla\\times\\mathbf A)","V","$\\nabla\\times\\mathbf A$ はベクトル。その rot もベクトル"],
+  ["shape-lapA","\\nabla^2\\mathbf A","V","ベクトルの各成分に $\\nabla^2$ をかける：$(\\nabla^2A_x,\\nabla^2A_y,\\nabla^2A_z)$ なのでベクトル"],
+  ["shape-divgrad","\\nabla\\cdot(\\nabla f)","S","$\\nabla f$ はベクトル。その div なのでスカラー（これが $\\nabla^2 f$）"],
+  ["shape-divdiv","\\nabla\\cdot(\\nabla\\cdot\\mathbf A)","X","中の $\\nabla\\cdot\\mathbf A$ はスカラー。スカラーの div は取れない"],
+  ["shape-Agradf","\\mathbf A\\cdot\\nabla f","S","$\\nabla f$ はベクトル。$\\mathbf A$ との内積なのでスカラー"],
+ ].map(([id,m,a,why])=>{
+   const L = {S:"スカラー",V:"ベクトル",X:"意味をなさない"};
+   const order = ["V","S","X"]; const o = [a, ...order.filter(x=>x!==a)];
+   return {id, stage:"shape", kind:"形を見抜く", text:"これはスカラー？ベクトル？（$f$ はスカラー、$\\mathbf A,\\mathbf B$ はベクトル）", math:m,
+     opts:o.map(x=>({t:L[x]})), ans:0, exp:[why],
+     tip:"∇ は「微分のベクトル」。・（内積）→スカラー、×（外積）→ベクトル、スカラーにそのまま→ベクトル"};
+ }),
+ ...[
+  ["name-grad","grad（勾配）","\\nabla f"],["name-div","div（発散）","\\nabla\\cdot\\mathbf A"],
+  ["name-rot","rot（回転、curl）","\\nabla\\times\\mathbf A"],["name-lap","ラプラシアン","\\nabla^2 f"],
+ ].map(([id,nm,m])=>{
+   const all = ["\\nabla f","\\nabla\\cdot\\mathbf A","\\nabla\\times\\mathbf A","\\nabla^2 f"];
+   return {id, stage:"shape", kind:"記号と名前", text:"「"+nm+"」を ∇ で書くと？", math:"", opts:[m, ...all.filter(x=>x!==m)], ans:0,
+     exp:["grad ＝ $\\nabla f$、div ＝ $\\nabla\\cdot\\mathbf A$、rot ＝ $\\nabla\\times\\mathbf A$、ラプラシアン ＝ $\\nabla^2 f=\\nabla\\cdot\\nabla f$"]};
+ }),
+ // ---- r まわりの有名な式 ----
+ {id:"r-divr", stage:"famous", kind:"r の公式", text:"位置ベクトル $"+R+"=(x,y,z)$ について", math:"\\nabla\\cdot"+R, opts:["3","1","0","r"], ans:0,
+  exp:["$\\dfrac{\\partial x}{\\partial x}+\\dfrac{\\partial y}{\\partial y}+\\dfrac{\\partial z}{\\partial z}=1+1+1=3$"], tip:"∇·r = 3（3次元だから3）"},
+ {id:"r-rotr", stage:"famous", kind:"r の公式", text:"位置ベクトル $"+R+"=(x,y,z)$ について", math:"\\nabla\\times"+R, opts:["\\mathbf 0","3",R,"\\hat{\\mathbf z}"], ans:0,
+  exp:["$x$ 成分：$\\dfrac{\\partial z}{\\partial y}-\\dfrac{\\partial y}{\\partial z}=0-0=0$。$y,z$ 成分も同じく 0"], tip:"r はまっすぐ外向きに伸びるだけで渦を巻かない → rot は 0"},
+ {id:"r-gradr", stage:"famous", kind:"r の公式", text:"$r=|"+R+"|=\\sqrt{x^2+y^2+z^2}$ について", math:"\\nabla r", opts:[RH,R,"1","3"], ans:0,
+  exp:["$\\dfrac{\\partial r}{\\partial x}=\\dfrac{2x}{2\\sqrt{x^2+y^2+z^2}}=\\dfrac{x}{r}$（y, z も同じ形）",
+       "$\\nabla r=\\left(\\dfrac{x}{r},\\dfrac{y}{r},\\dfrac{z}{r}\\right)=\\dfrac{"+R+"}{r}="+RH+"$"], tip:"∇r = r̂（外向きの単位ベクトル）。ここから ∇g(r) = g′(r) r̂ が出る"},
+ {id:"r-grad1r", stage:"famous", kind:"r の公式", text:"$r=|"+R+"|$ のとき", math:"\\nabla\\dfrac{1}{r}", opts:["-\\dfrac{"+R+"}{r^3}","\\dfrac{"+R+"}{r^3}","-\\dfrac{1}{r^2}","-\\dfrac{"+R+"}{r^2}"], ans:0,
+  exp:["定石：$\\nabla g(r)=g'(r)\\,"+RH+"$","$g=\\dfrac1r$ なら $g'=-\\dfrac{1}{r^2}$","$\\nabla\\dfrac1r=-\\dfrac{1}{r^2}\\cdot\\dfrac{"+R+"}{r}=-\\dfrac{"+R+"}{r^3}$"],
+  tip:"r だけの関数の grad は「r で微分して r̂ をかける」が最速"},
+ {id:"r-coul", stage:"famous", kind:"r の公式", text:"$r\\neq0$ で（クーロン場の形）", math:"\\nabla\\cdot\\dfrac{"+R+"}{r^3}", opts:["0","\\dfrac{3}{r^3}","\\dfrac{1}{r^2}","-\\dfrac{2}{r^3}"], ans:0,
+  exp:["定石：$\\nabla\\cdot(g(r)"+R+")=r\\,g'(r)+3g(r)$（積の微分＋$\\nabla\\cdot"+R+"=3$）","$g=r^{-3}$：$r\\cdot(-3r^{-4})+3r^{-3}=-3r^{-3}+3r^{-3}=0$"],
+  tip:"r=0 以外では 0。r=0 に点電荷がいて、そこだけ 4πδ(r) になる（ガウスの法則につながる）"},
+ {id:"r-divrh", stage:"famous", kind:"r の公式", text:"$"+RH+"="+R+"/r$ のとき", math:"\\nabla\\cdot"+RH, opts:["\\dfrac{2}{r}","\\dfrac{3}{r}","0","\\dfrac{1}{r}"], ans:0,
+  exp:["$"+RH+"=g(r)"+R+"$ で $g=\\dfrac1r$","$\\nabla\\cdot(g"+R+")=r\\,g'+3g=r\\left(-\\dfrac{1}{r^2}\\right)+\\dfrac3r=\\dfrac2r$"], tip:"∇·(g(r) r) = r g′ + 3g は何度も使う"},
+ {id:"r-lap1r", stage:"famous", kind:"r の公式", text:"$r\\neq0$ で", math:"\\nabla^2\\dfrac1r", opts:["0","\\dfrac{2}{r^3}","-\\dfrac{1}{r^3}","\\dfrac{1}{r^4}"], ans:0,
+  exp:["$\\nabla^2\\dfrac1r=\\nabla\\cdot\\left(\\nabla\\dfrac1r\\right)=\\nabla\\cdot\\left(-\\dfrac{"+R+"}{r^3}\\right)$","クーロン場の div は $r\\neq0$ で 0 なので、答えも 0"],
+  tip:"1/r はラプラス方程式 ∇²φ=0 の解（r≠0）"},
+ {id:"r-lapr2", stage:"famous", kind:"r の公式", text:"$r^2=x^2+y^2+z^2$ について", math:"\\nabla^2(r^2)", opts:["6","2","3","2r"], ans:0,
+  exp:["$\\dfrac{\\partial^2}{\\partial x^2}(x^2+y^2+z^2)=2$、y, z も 2","$2+2+2=6$"]},
+ {id:"r-gradrn", stage:"famous", kind:"r の公式", text:"$n$ は定数", math:"\\nabla(r^n)", opts:["n\\,r^{n-2}"+R,"n\\,r^{n-1}"+R,"n\\,r^{n-1}","(n-1)r^{n-2}"+R], ans:0,
+  exp:["$\\nabla g(r)=g'(r)\\,"+RH+"$ で $g'=n r^{n-1}$","$n r^{n-1}\\cdot\\dfrac{"+R+"}{r}=n\\,r^{n-2}"+R+"$"], tip:"n r^{n-1} だけだとスカラー。grad はベクトルになるはず"},
+ {id:"r-divrnr", stage:"famous", kind:"r の公式", text:"$n$ は定数", math:"\\nabla\\cdot(r^n"+R+")", opts:["(n+3)\\,r^n","3r^n","(n+1)\\,r^n","n\\,r^{n-1}"], ans:0,
+  exp:["$\\nabla\\cdot(g"+R+")=(\\nabla g)\\cdot"+R+"+g\\,\\nabla\\cdot"+R+"$（積の微分）","$=n r^{n-2}"+R+"\\cdot"+R+"+3r^n=n r^n+3r^n=(n+3)r^n$"], tip:"n=−3（クーロン場）で 0、n=−1（r̂）で 2/r"},
+ {id:"c-gradcr", stage:"famous", kind:"r の公式", text:"$\\mathbf c$ は定ベクトル", math:"\\nabla(\\mathbf c\\cdot"+R+")", opts:["\\mathbf c",R,"\\mathbf 0","\\mathbf c\\times"+R], ans:0,
+  exp:["$\\mathbf c\\cdot"+R+"=c_x x+c_y y+c_z z$","x で微分すると $c_x$、…なので $(c_x,c_y,c_z)=\\mathbf c$"]},
+ {id:"c-rotcxr", stage:"famous", kind:"r の公式", text:"$\\mathbf c$ は定ベクトル", math:"\\nabla\\times(\\mathbf c\\times"+R+")", opts:["2\\mathbf c","\\mathbf c","\\mathbf 0","-\\mathbf c"], ans:0,
+  exp:["$\\mathbf c\\times"+R+"=(c_y z-c_z y,\\ c_z x-c_x z,\\ c_x y-c_y x)$","x 成分：$\\dfrac{\\partial}{\\partial y}(c_x y-c_y x)-\\dfrac{\\partial}{\\partial z}(c_z x-c_x z)=c_x+c_x=2c_x$","y, z も同じで $2\\mathbf c$"],
+  tip:"剛体回転の速度 v = ω×r の rot は 2ω（渦の強さ）"},
+ {id:"c-divcxr", stage:"famous", kind:"r の公式", text:"$\\mathbf c$ は定ベクトル", math:"\\nabla\\cdot(\\mathbf c\\times"+R+")", opts:["0","3","\\mathbf c\\cdot"+R,"|\\mathbf c|"], ans:0,
+  exp:["$\\dfrac{\\partial}{\\partial x}(c_y z-c_z y)+\\dfrac{\\partial}{\\partial y}(c_z x-c_x z)+\\dfrac{\\partial}{\\partial z}(c_x y-c_y x)$","どの項も微分する変数を含まないので $0+0+0=0$"]},
+ {id:"a-adv", stage:"famous", kind:"r の公式", text:"", math:"(\\mathbf A\\cdot\\nabla)"+R, opts:["\\mathbf A","3\\mathbf A","(\\nabla\\cdot\\mathbf A)\\,"+R,"\\mathbf 0"], ans:0,
+  exp:["$(A_x\\partial_x+A_y\\partial_y+A_z\\partial_z)\\,x=A_x$","y, z 成分も同じで $(A_x,A_y,A_z)=\\mathbf A$"]},
+ // ---- 恒等式 ----
+ {id:"id-divrot", stage:"famous", kind:"恒等式", text:"どんなベクトル場 $\\mathbf A$ でも", math:"\\nabla\\cdot(\\nabla\\times\\mathbf A)", opts:["0","\\nabla^2\\mathbf A","\\nabla(\\nabla\\cdot\\mathbf A)",{t:"意味をなさない"}], ans:0,
+  exp:["$\\partial_x(\\partial_yA_z-\\partial_zA_y)+\\partial_y(\\partial_zA_x-\\partial_xA_z)+\\partial_z(\\partial_xA_y-\\partial_yA_x)$","$\\partial_x\\partial_yA_z$ と $-\\partial_y\\partial_xA_z$ のように、微分の順番違いが全部打ち消して 0"], tip:"rot の div は必ず 0（磁場の ∇·B=0 と B=∇×A の関係）"},
+ {id:"id-rotgrad", stage:"famous", kind:"恒等式", text:"どんなスカラー場 $f$ でも", math:"\\nabla\\times(\\nabla f)", opts:["\\mathbf 0","\\nabla^2 f","\\nabla f",{t:"意味をなさない"}], ans:0,
+  exp:["x 成分：$\\partial_y(\\partial_z f)-\\partial_z(\\partial_y f)=0$（順番を入れ替えても同じ）","y, z も同じで $\\mathbf 0$"], tip:"grad の rot は必ず 0（E=−∇φ なら ∇×E=0）"},
+ {id:"id-divgrad", stage:"famous", kind:"恒等式", text:"", math:"\\nabla\\cdot(\\nabla f)", opts:["\\nabla^2 f","0","|\\nabla f|^2","\\nabla f"], ans:0,
+  exp:["$\\partial_x(\\partial_x f)+\\partial_y(\\partial_y f)+\\partial_z(\\partial_z f)=\\nabla^2 f$（これがラプラシアンの定義）"]},
+ {id:"id-rotrot", stage:"famous", kind:"恒等式", text:"", math:"\\nabla\\times(\\nabla\\times\\mathbf A)", opts:["\\nabla(\\nabla\\cdot\\mathbf A)-\\nabla^2\\mathbf A","\\nabla^2\\mathbf A-\\nabla(\\nabla\\cdot\\mathbf A)","\\mathbf 0","\\nabla(\\nabla\\cdot\\mathbf A)+\\nabla^2\\mathbf A"], ans:0,
+  exp:["ベクトル三重積 $\\mathbf a\\times(\\mathbf b\\times\\mathbf c)=\\mathbf b(\\mathbf a\\cdot\\mathbf c)-\\mathbf c(\\mathbf a\\cdot\\mathbf b)$（BAC−CAB）","$\\mathbf a=\\mathbf b=\\nabla$ として、∇ は $\\mathbf A$ の左に置く：$\\nabla(\\nabla\\cdot\\mathbf A)-\\nabla^2\\mathbf A$"], tip:"電磁波の波動方程式を出すときに必ず使う"},
+ {id:"id-divfA", stage:"famous", kind:"恒等式", text:"$f$ はスカラー、$\\mathbf A$ はベクトル", math:"\\nabla\\cdot(f\\mathbf A)", opts:["f\\,\\nabla\\cdot\\mathbf A+\\mathbf A\\cdot\\nabla f","f\\,\\nabla\\cdot\\mathbf A","f\\,\\nabla\\cdot\\mathbf A-\\mathbf A\\cdot\\nabla f","(\\nabla f)(\\nabla\\cdot\\mathbf A)"], ans:0,
+  exp:["x の項：$\\partial_x(fA_x)=(\\partial_x f)A_x+f\\,\\partial_xA_x$（積の微分）","y, z も足すと $\\mathbf A\\cdot\\nabla f+f\\,\\nabla\\cdot\\mathbf A$"], tip:"∇ が積にかかったら「片方ずつ微分して足す」"},
+ {id:"id-rotfA", stage:"famous", kind:"恒等式", text:"$f$ はスカラー、$\\mathbf A$ はベクトル", math:"\\nabla\\times(f\\mathbf A)", opts:["f\\,\\nabla\\times\\mathbf A+(\\nabla f)\\times\\mathbf A","f\\,\\nabla\\times\\mathbf A+\\mathbf A\\times\\nabla f","f\\,\\nabla\\times\\mathbf A","(\\nabla f)\\times\\mathbf A"], ans:0,
+  exp:["積の微分で2つ：$f$ を微分しない項 $f\\,\\nabla\\times\\mathbf A$ と、$f$ を微分する項 $(\\nabla f)\\times\\mathbf A$","外積は順番で符号が変わる：$\\mathbf A\\times\\nabla f=-(\\nabla f)\\times\\mathbf A$ なので逆向きは×"]},
+ {id:"id-divAxB", stage:"famous", kind:"恒等式", text:"", math:"\\nabla\\cdot(\\mathbf A\\times\\mathbf B)", opts:["\\mathbf B\\cdot(\\nabla\\times\\mathbf A)-\\mathbf A\\cdot(\\nabla\\times\\mathbf B)","\\mathbf A\\cdot(\\nabla\\times\\mathbf B)-\\mathbf B\\cdot(\\nabla\\times\\mathbf A)","(\\nabla\\times\\mathbf A)\\cdot(\\nabla\\times\\mathbf B)","0"], ans:0,
+  exp:["スカラー三重積は巡回で同じ：$\\nabla\\cdot(\\mathbf A\\times\\mathbf B)$ を $\\mathbf A$ を微分する項と $\\mathbf B$ を微分する項に分ける","$\\mathbf A$ を微分：$\\mathbf B\\cdot(\\nabla\\times\\mathbf A)$、$\\mathbf B$ を微分：入れ替えで符号が反転して $-\\mathbf A\\cdot(\\nabla\\times\\mathbf B)$"], tip:"ポインティングベクトル（電磁場のエネルギー）の式で出てくる"},
+ {id:"em-rotE", stage:"famous", kind:"電磁気へ", text:"静電場 $\\mathbf E=-\\nabla\\phi$ のとき", math:"\\nabla\\times\\mathbf E", opts:["\\mathbf 0","\\dfrac{\\rho}{\\varepsilon_0}","-\\nabla^2\\phi","\\mathbf E"], ans:0,
+  exp:["$\\nabla\\times\\mathbf E=-\\nabla\\times(\\nabla\\phi)$","grad の rot は必ず 0"], tip:"ρ/ε₀ はスカラー。rot の答え（ベクトル）にはならない"},
+ {id:"em-divE", stage:"famous", kind:"電磁気へ", text:"静電場 $\\mathbf E=-\\nabla\\phi$ のとき", math:"\\nabla\\cdot\\mathbf E", opts:["-\\nabla^2\\phi","\\nabla^2\\phi","0","-\\nabla\\phi"], ans:0,
+  exp:["$\\nabla\\cdot\\mathbf E=-\\nabla\\cdot(\\nabla\\phi)=-\\nabla^2\\phi$","ガウスの法則 $\\nabla\\cdot\\mathbf E=\\rho/\\varepsilon_0$ と合わせると、ポアソン方程式 $\\nabla^2\\phi=-\\rho/\\varepsilon_0$"]},
+];
+
+const STAGES = [
+  {id:"mix", nm:"ミックス", ds:"全部から10問"},
+  {id:"shape", nm:"形を見抜く", ds:"スカラー？ベクトル？・記号と名前"},
+  {id:"grad", nm:"grad", ds:"勾配をその場で計算"},
+  {id:"div", nm:"div", ds:"発散をその場で計算"},
+  {id:"rot", nm:"rot", ds:"回転をその場で計算"},
+  {id:"lap", nm:"∇²", ds:"ラプラシアンをその場で計算"},
+  {id:"famous", nm:"有名な式", ds:"r の公式・恒等式・電磁気へ"},
+];
+const GEN = {grad:genGrad, div:genDiv, rot:genRot, lap:genLap};
+const N_Q = 10;
+
+/* ========== 保存（この端末だけ） ========== */
+const LS = "nabla-v1";
+let save = {best:{}, miss:{}, total:0, correct:0, timer:10};
+try { const s = JSON.parse(localStorage.getItem(LS)); if (s) save = Object.assign(save, s); } catch(e){}
+function persist(){ try { localStorage.setItem(LS, JSON.stringify(save)); } catch(e){} }
+
+/* ========== 出題 ========== */
+function weightedPick(pool, avoid){
+  const cand = pool.filter(q=>!avoid.has(q.id));
+  const list = cand.length ? cand : pool;
+  const w = list.map(q=>1 + 2*Math.min(save.miss[q.id]||0, 3));
+  let r = Math.random()*w.reduce((a,b)=>a+b,0);
+  for (let i=0;i<list.length;i++){ r-=w[i]; if (r<=0) return list[i]; }
+  return list[list.length-1];
+}
+function makeRun(stage){
+  const qs=[]; const used=new Set();
+  for (let i=0;i<N_Q;i++){
+    let q;
+    if (GEN[stage]) q = GEN[stage]();
+    else if (stage==="mix") {
+      const r = Math.random();
+      if (r<0.4) q = GEN[pick(["grad","div","rot","lap"])]();
+      else q = weightedPick(FIXED, used);
+    } else q = weightedPick(FIXED.filter(x=>x.stage===stage), used);
+    used.add(q.id);
+    // 選択肢を混ぜる
+    const idx = shuffle(q.opts.map((_,j)=>j));
+    qs.push(Object.assign({}, q, {opts: idx.map(j=>q.opts[j]), ans: idx.indexOf(q.ans)}));
+  }
+  return qs;
+}
+
+/* ========== 画面 ========== */
+const app = document.getElementById("app");
+let G = null; // 今のプレイ
+let raf = 0;
+
+function optHtml(o){ return typeof o==="string" ? '<span class="mx">'+K(o)+'</span>' : '<span class="tx">'+esc(o.t)+'</span>'; }
+
+function home(){
+  cancelAnimationFrame(raf); G=null;
+  const t = save.timer;
+  const bestOf = id => save.best[id+"@"+t];
+  app.innerHTML = `
+  <div class="small muted">大学物理の星図・ミニゲーム</div>
+  <h1>∇ 早押し</h1>
+  <div class="small muted" style="margin:4px 0 0">1回10問。いつやめてもOK。連続正解でコンボ倍率が上がる</div>
+  <h2>1問の制限時間</h2>
+  <div class="seg" id="tm">${[6,10,15,0].map(s=>`<button data-s="${s}" class="${s===t?'on':''}">${s?s+'秒':'なし（じっくり）'}</button>`).join("")}</div>
+  <h2>ステージ</h2>
+  ${STAGES.map(s=>{const b=bestOf(s.id);return `<button class="panel stage ${s.id==='mix'?'mix':''}" data-st="${s.id}">
+     <div><div class="nm">${esc(s.nm)}</div><div class="ds">${esc(s.ds)}</div></div>
+     <div class="best">ベスト<b>${b!=null?b:'—'}</b></div></button>`}).join("")}
+  <div class="small muted" style="margin-top:14px">これまで ${save.correct} / ${save.total} 問正解。間違えた問題は出やすくなる。記録はこの端末にだけ残る</div>
+  <div class="small" style="margin-top:8px"><a href="../" style="color:var(--acc)">星図にもどる</a></div>`;
+  app.querySelectorAll("#tm button").forEach(b=>b.onclick=()=>{ save.timer=+b.dataset.s; persist(); home(); });
+  app.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>start(b.dataset.st));
+}
+
+function start(stage){
+  G = {stage, qs:makeRun(stage), i:0, score:0, combo:0, maxCombo:0, correct:0, wrong:[], limit:save.timer*1000, left:0, paused:false, locked:false};
+  showQ();
+}
+
+function showQ(){
+  const q = G.qs[G.i];
+  G.locked=false; G.left=G.limit; G.last=performance.now();
+  app.innerHTML = `
+  <div class="hud"><span class="q">${G.i+1} / ${N_Q}</span><button class="pz" id="pz">一時停止</button><span class="sc" id="sc">${G.score}</span></div>
+  ${G.limit?'<div class="tbar" id="tb"><i></i></div>':'<div style="height:20px"></div>'}
+  <div class="combo" id="cb">${G.combo>=2?G.combo+' COMBO ×'+mult(G.combo).toFixed(1):''}</div>
+  <div class="qcard">
+    <div class="qk">${esc(q.kind)}</div>
+    ${q.text?`<div class="qt">${T(esc(q.text))}</div>`:''}
+    ${q.math?`<div class="qm mx">${K(q.math)}</div>`:''}
+  </div>
+  <div class="opts" id="opts">${q.opts.map((o,j)=>`<button class="opt" data-j="${j}">${optHtml(o)}</button>`).join("")}</div>
+  <div id="ex"></div>`;
+  app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>answer(+b.dataset.j));
+  document.getElementById("pz").onclick=pause;
+  if (G.limit) tick();
+}
+const mult = c => Math.min(1 + 0.2*Math.max(0,c-1), 3);
+
+function tick(){
+  cancelAnimationFrame(raf);
+  const tb = document.getElementById("tb"); if (!tb) return;
+  const bar = tb.firstElementChild;
+  const step = now => {
+    if (!G || G.locked || G.paused) return;
+    G.left -= now - G.last; G.last = now;
+    const r = Math.max(0, G.left/G.limit);
+    bar.style.transform = `scaleX(${r})`;
+    tb.classList.toggle("low", r<0.3);
+    if (G.left<=0) { answer(-1); return; }
+    raf = requestAnimationFrame(step);
+  };
+  G.last = performance.now();
+  raf = requestAnimationFrame(step);
+}
+
+function answer(j){
+  if (!G || G.locked || G.paused) return;
+  G.locked = true; cancelAnimationFrame(raf);
+  const q = G.qs[G.i];
+  const btns = [...app.querySelectorAll(".opt")];
+  save.total++;
+  if (j===q.ans){
+    G.combo++; G.maxCombo=Math.max(G.maxCombo,G.combo); G.correct++; save.correct++;
+    const timeBonus = G.limit ? Math.round(100*Math.max(0,G.left)/G.limit) : 0;
+    const gain = Math.round((100+timeBonus)*mult(G.combo));
+    G.score += gain;
+    if (q.id && save.miss[q.id]) save.miss[q.id] = Math.max(0, save.miss[q.id]-1);
+    btns[j].classList.add("ok"); btns.forEach((b,k)=>{ if(k!==j) b.classList.add("dimmed"); });
+    document.getElementById("sc").textContent = G.score;
+    const cb = document.getElementById("cb");
+    cb.textContent = G.combo>=2 ? G.combo+" COMBO ×"+mult(G.combo).toFixed(1) : ""; cb.classList.remove("pop"); void cb.offsetWidth; cb.classList.add("pop");
+    const g = document.createElement("div"); g.className="gain"; g.textContent="+"+gain; document.body.appendChild(g); setTimeout(()=>g.remove(),650);
+    persist();
+    setTimeout(next, 650);
+  } else {
+    G.combo = 0;
+    save.miss[q.id] = (save.miss[q.id]||0) + 1;
+    G.wrong.push({q, j});
+    btns[q.ans].classList.add("ok");
+    if (j>=0) btns[j].classList.add("ng");
+    btns.forEach((b,k)=>{ if(k!==q.ans && k!==j) b.classList.add("dimmed"); });
+    document.getElementById("opts").classList.add("shake");
+    document.getElementById("cb").textContent = "";
+    if (navigator.vibrate) navigator.vibrate(80);
+    persist();
+    const ex = document.getElementById("ex");
+    ex.innerHTML = `<div class="panel exp"><div class="hd">${j<0?'時間切れ':'ざんねん'}　答えは ${typeof q.opts[q.ans]==='string'?K(q.opts[q.ans]):esc(q.opts[q.ans].t)}</div>
+      ${q.exp.map(l=>`<div class="ln mx">${T(esc(l))}</div>`).join("")}
+      ${q.tip?`<div class="tip">${T(esc(q.tip))}</div>`:''}</div>
+      <button class="btn wide" id="nx"><span>${G.i+1<N_Q?'次へ':'結果を見る'}</span></button>`;
+    document.getElementById("nx").onclick = next;
+    ex.scrollIntoView({behavior:"smooth", block:"end"});
+  }
+}
+
+function next(){ if (!G) return; G.i++; if (G.i>=N_Q) result(); else showQ(); }
+
+function pause(){
+  if (!G || G.locked || G.paused) return;
+  G.paused = true; cancelAnimationFrame(raf);
+  const ov = document.createElement("div"); ov.className="pause"; ov.id="pov";
+  ov.innerHTML = `<div style="font-size:22px;font-weight:800;font-style:italic">一時停止中</div>
+   <div class="small muted">${G.i+1} / ${N_Q} 問目・${G.score} 点</div>
+   <button class="btn" id="rs"><span>つづける</span></button>
+   <button class="btn ghost" id="qt"><span>ここでやめる</span></button>`;
+  document.body.appendChild(ov);
+  document.getElementById("rs").onclick=()=>{ ov.remove(); G.paused=false; tick(); };
+  document.getElementById("qt").onclick=()=>{ ov.remove(); G.i = Math.max(G.i,0); result(true); };
+}
+document.addEventListener("visibilitychange", ()=>{ if (document.hidden && G && !G.locked && G.limit) pause(); });
+
+function result(quit){
+  cancelAnimationFrame(raf);
+  const done = quit ? G.i : N_Q;
+  const bk = G.stage+"@"+save.timer;
+  let isNew = false;
+  if (!quit && (save.best[bk]==null || G.score>save.best[bk])) { save.best[bk]=G.score; isNew=true; persist(); }
+  const st = STAGES.find(s=>s.id===G.stage);
+  app.innerHTML = `
+  <div class="small muted">${esc(st.nm)}・${save.timer?save.timer+'秒':'時間なし'}${quit?'・途中でやめた':''}</div>
+  <div class="big">${G.score}</div>
+  ${isNew?'<div class="new">ベスト更新！</div>':(save.best[bk]!=null?`<div class="small muted">ベスト ${save.best[bk]}</div>`:'')}
+  <div class="kv"><div>正解<b>${G.correct} / ${done}</b></div><div>最大コンボ<b>${G.maxCombo}</b></div></div>
+  ${G.wrong.length?`<h2>まちがえた問題</h2>`+G.wrong.map(({q})=>`<div class="panel rv">
+     <div class="q">${T(esc(q.text||q.kind))}</div>${q.math?`<div class="mx">${K(q.math)}</div>`:''}
+     <div class="a mx" style="margin-top:6px">答え ${typeof q.opts[q.ans]==='string'?K(q.opts[q.ans]):esc(q.opts[q.ans].t)}</div></div>`).join(""):(done?'<div class="panel" style="margin-top:12px">全問正解。いいね</div>':'')}
+  <div class="row"><button class="btn" id="ag"><span>もう一回</span></button><button class="btn ghost" id="hm"><span>ステージ選択</span></button></div>`;
+  const stage=G.stage; G=null;
+  document.getElementById("ag").onclick=()=>start(stage);
+  document.getElementById("hm").onclick=home;
+}
+
+home();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
