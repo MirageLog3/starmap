@@ -4,3 +4,7 @@
 
 - サイト：https://miragelog3.github.io/starmap/
 - データはすべて Drive 側にあり、このリポジトリには入っていない
+
+## ミニゲーム
+
+- ∇ 早押し：https://miragelog3.github.io/starmap/nabla/ （grad・div・rot・∇² の4択早押し。1問ごとのタイマーとコンボ。オフラインでも動く）
