@@ -61,6 +61,8 @@ h2{font-size:17px;font-style:italic;font-weight:800;margin:22px 0 8px}
 .opts{display:grid;gap:8px}
 .opt{display:block;width:100%;min-height:58px;padding:10px 14px;background:var(--panel2);text-align:center;font-size:19px;border-left:4px solid transparent;transition:background .12s}
 .opt:active{background:rgb(22,50,110)}
+.opt *{pointer-events:none}
+.opt{overflow:hidden}
 .opt.ok{background:rgba(63,210,255,.28);border-left-color:var(--acc)}
 .opt.ng{background:rgba(255,90,110,.22);border-left-color:var(--red)}
 .opt.dimmed{opacity:.45}
