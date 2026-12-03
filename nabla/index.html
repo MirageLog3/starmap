@@ -179,7 +179,7 @@ function genGrad(){
   const kf = c => c==="SUM" ? "S:"+key(sumP) : vkey(c);
   const wr = fill(g, cands, kf);
   const opts = [vtex(g), ...wr.map(c=> c==="SUM" ? tex(sumP) : vtex(c))];
-  return {id:"gen-grad", kind:"grad を計算", text:"次の $f$ の勾配は？", math:"\\nabla f,\\quad f="+tex(f), opts, ans:0,
+  return {id:"gen-grad", kind:"grad を計算", text:"次の $f$ の勾配は？", math:"\\begin{gathered}\\nabla f\\\\[6pt] f="+tex(f)+"\\end{gathered}", opts, ans:0,
     exp:[ "$\\nabla f=\\left(\\dfrac{\\partial f}{\\partial x},\\dfrac{\\partial f}{\\partial y},\\dfrac{\\partial f}{\\partial z}\\right)$ を1つずつ",
       ...[0,1,2].map(i=>"$"+dx(i)+"="+tex(g[i])+"$"),
       "まとめて $\\nabla f="+vtex(g)+"$" ],
@@ -209,7 +209,7 @@ function genDiv(){
   const kf = c => c==="VEC" ? "V:"+vkey(vec) : key(c);
   const wr = fill(dv, cands, kf);
   const opts = [tex(dv), ...wr.map(c=> c==="VEC" ? vtex(vec) : tex(c))];
-  return {id:"gen-div", kind:"div を計算", text:"次の $\\mathbf A$ の発散は？", math:"\\nabla\\cdot\\mathbf A,\\quad "+Atex(A), opts, ans:0,
+  return {id:"gen-div", kind:"div を計算", text:"次の $\\mathbf A$ の発散は？", math:"\\begin{gathered}\\nabla\\cdot\\mathbf A\\\\[6pt] "+Atex(A)+"\\end{gathered}", opts, ans:0,
     exp:[ "$\\nabla\\cdot\\mathbf A=\\dfrac{\\partial A_x}{\\partial x}+\\dfrac{\\partial A_y}{\\partial y}+\\dfrac{\\partial A_z}{\\partial z}$（成分と変数をそろえて微分）",
       "$\\dfrac{\\partial A_x}{\\partial x}="+tex(vec[0])+",\\ \\dfrac{\\partial A_y}{\\partial y}="+tex(vec[1])+",\\ \\dfrac{\\partial A_z}{\\partial z}="+tex(vec[2])+"$",
       "足して $\\nabla\\cdot\\mathbf A="+tex(dv)+"$" ],
@@ -236,7 +236,7 @@ function genRot(){
   const wr = fill(c, cands, kf);
   const opts = [vtex(c), ...wr.map(x=> x==="DIV" ? tex(dv) : vtex(x))];
   const pd = (i,j) => "\\dfrac{\\partial A_"+V[i]+"}{\\partial "+V[j]+"}";
-  return {id:"gen-rot", kind:"rot を計算", text:"次の $\\mathbf A$ の回転は？", math:"\\nabla\\times\\mathbf A,\\quad "+Atex(A), opts, ans:0,
+  return {id:"gen-rot", kind:"rot を計算", text:"次の $\\mathbf A$ の回転は？", math:"\\begin{gathered}\\nabla\\times\\mathbf A\\\\[6pt] "+Atex(A)+"\\end{gathered}", opts, ans:0,
     exp:[ "$x$ 成分：$"+pd(2,1)+"-"+pd(1,2)+"="+tex(c[0])+"$",
       "$y$ 成分：$"+pd(0,2)+"-"+pd(2,0)+"="+tex(c[1])+"$",
       "$z$ 成分：$"+pd(1,0)+"-"+pd(0,1)+"="+tex(c[2])+"$" ],
@@ -259,7 +259,7 @@ function genLap(){
   const wr = fill(L, cands, kf);
   const opts = [tex(L), ...wr.map(c=> c==="GRAD" ? vtex(gx) : tex(c))];
   const d2 = i => "\\dfrac{\\partial^2 f}{\\partial "+V[i]+"^2}";
-  return {id:"gen-lap", kind:"∇² を計算", text:"次の $f$ のラプラシアンは？", math:"\\nabla^2 f,\\quad f="+tex(f), opts, ans:0,
+  return {id:"gen-lap", kind:"∇² を計算", text:"次の $f$ のラプラシアンは？", math:"\\begin{gathered}\\nabla^2 f\\\\[6pt] f="+tex(f)+"\\end{gathered}", opts, ans:0,
     exp:[ "$\\nabla^2 f="+d2(0)+"+"+d2(1)+"+"+d2(2)+"$（同じ変数で2回）",
       "$"+d2(0)+"="+tex(gx[0])+",\\ "+d2(1)+"="+tex(gx[1])+",\\ "+d2(2)+"="+tex(gx[2])+"$",
       "足して $\\nabla^2 f="+tex(L)+"$" ],
