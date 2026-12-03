@@ -85,6 +85,16 @@ h2{font-size:17px;font-style:italic;font-weight:800;margin:22px 0 8px}
 .rv .q{font-size:14px;margin-bottom:4px}
 .rv .a{font-size:15px}
 .row{display:flex;gap:10px;margin-top:14px}
+.gold{color:var(--gold)!important}
+.stage.lock{opacity:.5;cursor:default}
+.clr{font-size:11px;font-style:italic;color:var(--acc);border:1px solid var(--acc);padding:0 5px;margin-left:4px;vertical-align:2px}
+.goldq{position:relative}
+.goldq::before{content:"";position:absolute;inset:0 -8px;border:2px solid var(--gold);box-shadow:0 0 18px rgba(255,209,102,.35),inset 0 0 18px rgba(255,209,102,.15);pointer-events:none}
+.gb{color:#2a1c00;background:var(--gold);font-style:italic;padding:1px 8px;margin-right:8px}
+.gain.gold{color:var(--gold);text-shadow:0 0 14px rgba(255,209,102,.7)}
+.over{position:fixed;left:50%;top:28%;transform:translateX(-50%);font-size:34px;font-weight:800;font-style:italic;color:var(--gold);pointer-events:none;animation:over 1s forwards;text-shadow:0 0 16px rgba(255,209,102,.7)}
+@keyframes over{0%{opacity:0;transform:translate(-50%,0) scale(.6)}25%{opacity:1;transform:translate(-50%,0) scale(1.15)}70%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-20px)}}
+.unlock{border-left:4px solid var(--gold);font-weight:800;margin-top:10px}
 .row .btn{flex:1;text-align:center}
 </style>
 </head>
@@ -358,20 +368,26 @@ const FIXED = [
 ];
 
 const STAGES = [
-  {id:"mix", nm:"ミックス", ds:"全部から10問"},
   {id:"shape", nm:"形を見抜く", ds:"スカラー？ベクトル？・記号と名前"},
-  {id:"grad", nm:"grad", ds:"勾配をその場で計算"},
-  {id:"div", nm:"div", ds:"発散をその場で計算"},
-  {id:"rot", nm:"rot", ds:"回転をその場で計算"},
-  {id:"lap", nm:"∇²", ds:"ラプラシアンをその場で計算"},
-  {id:"famous", nm:"有名な式", ds:"r の公式・恒等式・電磁気へ"},
+  {id:"mix", nm:"ミックス", ds:"全部から10問", need:"shape"},
+  {id:"grad", nm:"grad", ds:"勾配をその場で計算", need:"shape"},
+  {id:"div", nm:"div", ds:"発散をその場で計算", need:"grad"},
+  {id:"rot", nm:"rot", ds:"回転をその場で計算", need:"div"},
+  {id:"lap", nm:"∇²", ds:"ラプラシアンをその場で計算", need:"rot"},
+  {id:"famous", nm:"有名な式", ds:"r の公式・恒等式・電磁気へ", need:"lap"},
 ];
 const GEN = {grad:genGrad, div:genDiv, rot:genRot, lap:genLap};
 const N_Q = 10;
+const CLEAR = 7;          // 10問中これだけ正解すると次のステージが開く
+const GOLD_RATE = 0.08;   // 金色のボーナス問が出る確率
+const GOLD_MULT = 3;
+const isOpen = s => !s.need || !!save.clear[s.need];
+// 分野（星図の能力値に使う）
+const catOf = q => q.id.startsWith("gen-") ? q.id.slice(4) : q.stage;
 
 /* ========== 保存（この端末だけ） ========== */
 const LS = "nabla-v1";
-let save = {best:{}, miss:{}, total:0, correct:0, timer:10};
+let save = {best:{}, miss:{}, total:0, correct:0, timer:10, clear:{}, overcome:0, cat:{}};  // cat は星図の能力値が読む（分野ごとの c 正解数・n 出題数・at 最後に答えた時刻）
 try { const s = JSON.parse(localStorage.getItem(LS)); if (s) save = Object.assign(save, s); } catch(e){}
 function persist(){ try { localStorage.setItem(LS, JSON.stringify(save)); } catch(e){} }
 
@@ -397,7 +413,7 @@ function makeRun(stage){
     used.add(q.id);
     // 選択肢を混ぜる
     const idx = shuffle(q.opts.map((_,j)=>j));
-    qs.push(Object.assign({}, q, {opts: idx.map(j=>q.opts[j]), ans: idx.indexOf(q.ans)}));
+    qs.push(Object.assign({}, q, {opts: idx.map(j=>q.opts[j]), ans: idx.indexOf(q.ans), gold: i>0 && Math.random()<GOLD_RATE}));
   }
   return qs;
 }
@@ -417,20 +433,22 @@ function home(){
   <div class="small muted">大学物理の星図・ミニゲーム</div>
   <h1>∇ 早押し</h1>
   <div class="small muted" style="margin:4px 0 0">1回10問。いつやめてもOK。連続正解でコンボ倍率が上がる</div>
+  <div class="kv" style="margin:14px 0 0"><div>克服した問題<b class="gold">${save.overcome}</b></div><div>克服待ち<b>${Object.keys(save.miss).length}</b></div><div>正解<b>${save.correct}</b></div></div>
   <h2>1問の制限時間</h2>
   <div class="seg" id="tm">${[6,10,15,0].map(s=>`<button data-s="${s}" class="${s===t?'on':''}">${s?s+'秒':'なし（じっくり）'}</button>`).join("")}</div>
   <h2>ステージ</h2>
-  ${STAGES.map(s=>{const b=bestOf(s.id);return `<button class="panel stage ${s.id==='mix'?'mix':''}" data-st="${s.id}">
-     <div><div class="nm">${esc(s.nm)}</div><div class="ds">${esc(s.ds)}</div></div>
-     <div class="best">ベスト<b>${b!=null?b:'—'}</b></div></button>`}).join("")}
-  <div class="small muted" style="margin-top:14px">これまで ${save.correct} / ${save.total} 問正解。間違えた問題は出やすくなる。記録はこの端末にだけ残る</div>
+  ${STAGES.map(s=>{const b=bestOf(s.id); const op=isOpen(s); const nd=STAGES.find(x=>x.id===s.need);
+    return `<button class="panel stage ${s.id==='mix'?'mix':''} ${op?'':'lock'}" ${op?`data-st="${s.id}"`:''}>
+     <div><div class="nm">${op?'':'🔒 '}${esc(s.nm)}${save.clear[s.id]?' <span class="clr">CLEAR</span>':''}</div><div class="ds">${op?esc(s.ds):`「${esc(nd.nm)}」で${CLEAR}問以上正解すると開く`}</div></div>
+     ${op?`<div class="best">ベスト<b>${b!=null?b:'—'}</b></div>`:''}</button>`}).join("")}
+  <div class="small muted" style="margin-top:14px">間違えた問題は出やすくなって、次に正解すると「克服」。たまに金色のボーナス問（点${GOLD_MULT}倍）が出る。記録はこの端末にだけ残る</div>
   <div class="small" style="margin-top:8px"><a href="../" style="color:var(--acc)">星図にもどる</a></div>`;
   app.querySelectorAll("#tm button").forEach(b=>b.onclick=()=>{ save.timer=+b.dataset.s; persist(); home(); });
   app.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>start(b.dataset.st));
 }
 
 function start(stage){
-  G = {stage, qs:makeRun(stage), i:0, score:0, combo:0, maxCombo:0, correct:0, wrong:[], limit:save.timer*1000, left:0, paused:false, locked:false};
+  G = {stage, qs:makeRun(stage), i:0, score:0, combo:0, maxCombo:0, correct:0, wrong:[], over:0, limit:save.timer*1000, left:0, paused:false, locked:false};
   showQ();
 }
 
@@ -441,8 +459,8 @@ function showQ(){
   <div class="hud"><span class="q">${G.i+1} / ${N_Q}</span><button class="pz" id="pz">一時停止</button><span class="sc" id="sc">${G.score}</span></div>
   ${G.limit?'<div class="tbar" id="tb"><i></i></div>':'<div style="height:20px"></div>'}
   <div class="combo" id="cb">${G.combo>=2?G.combo+' COMBO ×'+mult(G.combo).toFixed(1):''}</div>
-  <div class="qcard">
-    <div class="qk">${esc(q.kind)}</div>
+  <div class="qcard ${q.gold?'goldq':''}">
+    <div class="qk">${q.gold?`<span class="gb">★ ボーナス ×${GOLD_MULT}</span>`:''}${esc(q.kind)}</div>
     ${q.text?`<div class="qt">${T(esc(q.text))}</div>`:''}
     ${q.math?`<div class="qm mx">${K(q.math)}</div>`:''}
   </div>
@@ -480,19 +498,23 @@ function answer(j){
   if (j===q.ans){
     G.combo++; G.maxCombo=Math.max(G.maxCombo,G.combo); G.correct++; save.correct++;
     const timeBonus = G.limit ? Math.round(100*Math.max(0,G.left)/G.limit) : 0;
-    const gain = Math.round((100+timeBonus)*mult(G.combo));
+    const gain = Math.round((100+timeBonus)*mult(G.combo)*(q.gold?GOLD_MULT:1));
     G.score += gain;
-    if (q.id && save.miss[q.id]) save.miss[q.id] = Math.max(0, save.miss[q.id]-1);
+    const sk = save.cat[catOf(q)] = save.cat[catOf(q)] || {c:0, n:0, at:0}; sk.n++; sk.c++; sk.at = Date.now();
+    let over = false;
+    if (save.miss[q.id]) { delete save.miss[q.id]; save.overcome++; G.over++; over = true; }
     btns[j].classList.add("ok"); btns.forEach((b,k)=>{ if(k!==j) b.classList.add("dimmed"); });
     document.getElementById("sc").textContent = G.score;
     const cb = document.getElementById("cb");
     cb.textContent = G.combo>=2 ? G.combo+" COMBO ×"+mult(G.combo).toFixed(1) : ""; cb.classList.remove("pop"); void cb.offsetWidth; cb.classList.add("pop");
-    const g = document.createElement("div"); g.className="gain"; g.textContent="+"+gain; document.body.appendChild(g); setTimeout(()=>g.remove(),650);
+    const g = document.createElement("div"); g.className="gain"; g.textContent="+"+gain; if (q.gold) g.classList.add("gold"); document.body.appendChild(g); setTimeout(()=>g.remove(),650);
+    if (over) { const o=document.createElement("div"); o.className="over"; o.textContent="克服！"; document.body.appendChild(o); setTimeout(()=>o.remove(),1000); }
     persist();
-    setTimeout(next, 650);
+    setTimeout(next, over ? 1000 : 650);
   } else {
     G.combo = 0;
-    save.miss[q.id] = (save.miss[q.id]||0) + 1;
+    save.miss[q.id] = Math.min((save.miss[q.id]||0) + 1, 3);
+    const sk = save.cat[catOf(q)] = save.cat[catOf(q)] || {c:0, n:0, at:0}; sk.n++; sk.at = Date.now();
     G.wrong.push({q, j});
     btns[q.ans].classList.add("ok");
     if (j>=0) btns[j].classList.add("ng");
@@ -532,13 +554,18 @@ function result(quit){
   const done = quit ? G.i : N_Q;
   const bk = G.stage+"@"+save.timer;
   let isNew = false;
-  if (!quit && (save.best[bk]==null || G.score>save.best[bk])) { save.best[bk]=G.score; isNew=true; persist(); }
+  if (!quit && (save.best[bk]==null || G.score>save.best[bk])) { save.best[bk]=G.score; isNew=true; }
+  let opened = [];
+  if (!quit && G.correct>=CLEAR && !save.clear[G.stage]) { save.clear[G.stage]=true; opened = STAGES.filter(s=>s.need===G.stage); }
+  persist();
   const st = STAGES.find(s=>s.id===G.stage);
   app.innerHTML = `
   <div class="small muted">${esc(st.nm)}・${save.timer?save.timer+'秒':'時間なし'}${quit?'・途中でやめた':''}</div>
   <div class="big">${G.score}</div>
   ${isNew?'<div class="new">ベスト更新！</div>':(save.best[bk]!=null?`<div class="small muted">ベスト ${save.best[bk]}</div>`:'')}
-  <div class="kv"><div>正解<b>${G.correct} / ${done}</b></div><div>最大コンボ<b>${G.maxCombo}</b></div></div>
+  <div class="kv"><div>正解<b>${G.correct} / ${done}</b></div><div>最大コンボ<b>${G.maxCombo}</b></div>${G.over?`<div>克服<b class="gold">${G.over}</b></div>`:''}</div>
+  ${opened.length?`<div class="panel unlock">🔓 ${opened.map(s=>"「"+esc(s.nm)+"」").join("")} が開いた！</div>`:''}
+  ${!quit && G.correct<CLEAR && !save.clear[G.stage] ? `<div class="small muted">あと ${CLEAR-G.correct} 問正解で次のステージが開く</div>`:''}
   ${G.wrong.length?`<h2>まちがえた問題</h2>`+G.wrong.map(({q})=>`<div class="panel rv">
      <div class="q">${T(esc(q.text||q.kind))}</div>${q.math?`<div class="mx">${K(q.math)}</div>`:''}
      <div class="a mx" style="margin-top:6px">答え ${typeof q.opts[q.ans]==='string'?K(q.opts[q.ans]):esc(q.opts[q.ans].t)}</div></div>`).join(""):(done?'<div class="panel" style="margin-top:12px">全問正解。いいね</div>':'')}
