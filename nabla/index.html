@@ -87,6 +87,18 @@ h2{font-size:17px;font-style:italic;font-weight:800;margin:22px 0 8px}
 .rv .q{font-size:14px;margin-bottom:4px}
 .rv .a{font-size:15px}
 .row{display:flex;gap:10px;margin-top:14px}
+.grow{margin-top:14px;border-left:4px solid var(--acc)}
+.grow .gt{font-weight:800;font-style:italic}
+.grow small{font-size:12px;font-style:normal;color:var(--muted)}
+.days{display:flex;gap:6px;align-items:flex-end;height:54px;margin:2px 0 8px}
+.days div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px}
+.days i{display:block;width:100%;max-width:26px;min-height:3px;background:rgba(215,232,255,.15)}
+.days i.on{background:var(--acc)}
+.days span{font-size:11px;color:var(--muted)}
+.gtab{width:100%;border-collapse:collapse;font-size:13.5px}
+.gtab th{font-size:11.5px;color:var(--muted);font-weight:400;text-align:left;padding:2px 0}
+.gtab td{padding:4px 0;border-top:1px solid var(--line)}
+.up{color:var(--acc);font-size:12px}.dn{color:var(--red);font-size:12px}
 .gold{color:var(--gold)!important}
 .stage.lock{opacity:.5;cursor:default}
 .clr{font-size:11px;font-style:italic;color:var(--acc);border:1px solid var(--acc);padding:0 5px;margin-left:4px;vertical-align:2px}
@@ -367,10 +379,68 @@ const FIXED = [
   exp:["$\\nabla\\times\\mathbf E=-\\nabla\\times(\\nabla\\phi)$","grad の rot は必ず 0"], tip:"ρ/ε₀ はスカラー。rot の答え（ベクトル）にはならない"},
  {id:"em-divE", stage:"famous", kind:"電磁気へ", text:"静電場 $\\mathbf E=-\\nabla\\phi$ のとき", math:"\\nabla\\cdot\\mathbf E", opts:["-\\nabla^2\\phi","\\nabla^2\\phi","0","-\\nabla\\phi"], ans:0,
   exp:["$\\nabla\\cdot\\mathbf E=-\\nabla\\cdot(\\nabla\\phi)=-\\nabla^2\\phi$","ガウスの法則 $\\nabla\\cdot\\mathbf E=\\rho/\\varepsilon_0$ と合わせると、ポアソン方程式 $\\nabla^2\\phi=-\\rho/\\varepsilon_0$"]},
+ // ---- 電磁気の入口（マクスウェル方程式を div・rot で読む） ----
+ ...(()=>{
+  const W = t => ({t});
+  const E="\\mathbf E", B="\\mathbf B", J="\\mathbf J";
+  const MX = ["\\nabla\\cdot"+E+"=\\dfrac{\\rho}{\\varepsilon_0}", "\\nabla\\cdot"+B+"=0", "\\nabla\\times"+E+"=-\\dfrac{\\partial "+B+"}{\\partial t}", "\\nabla\\times"+B+"=\\mu_0"+J+"+\\mu_0\\varepsilon_0\\dfrac{\\partial "+E+"}{\\partial t}"];
+  const mk = (id, o) => Object.assign({id, stage:"em", kind:"電磁気の入口"}, o);
+  return [
+  mk("em-gauss", {text:"マクスウェル方程式のひとつ。これが言っていることは？", math:MX[0],
+    opts:[W("電荷のある所から電場が湧き出す"),W("電場は渦を巻かない"),W("N極だけの磁石は無い"),W("電流のまわりに磁場の渦ができる")], ans:0,
+    exp:["div は「その点から湧き出す量」。右辺は電荷密度 $\\rho$","なので、電荷がある所だけが電場の湧き出し口（＋なら湧き出し、−なら吸い込み）"], tip:"名前は「ガウスの法則」。div を見たら「湧き出し」と読む"}),
+  mk("em-divB", {text:"これが言っていることは？", math:MX[1],
+    opts:[W("N極だけの磁石（磁気単極子）は無い"),W("電荷のある所から電場が湧き出す"),W("磁場はどこでも 0"),W("磁場は渦を巻かない")], ans:0,
+    exp:["磁場の湧き出しはどこでも 0","つまり磁場の湧き出し口（N極だけのもの）は無い。磁力線は必ず輪になって閉じる"], tip:"∇·B=0 は「磁場は 0」ではない。湧き出しが 0"}),
+  mk("em-faraday", {text:"「磁場が時間変化すると、電場の渦ができる」を表す式は？", math:"",
+    opts:[MX[2],MX[0],MX[1],"\\nabla\\cdot"+E+"=-\\dfrac{\\partial "+B+"}{\\partial t}"], ans:0,
+    exp:["「渦」は rot で表す。電場の渦 $\\nabla\\times"+E+"$ が、磁場の時間変化 $-\\partial"+B+"/\\partial t$ で決まる","これがファラデーの電磁誘導の法則。発電機の原理"], tip:"湧き出し→div、渦→rot。$\\nabla\\cdot\\mathbf E=-\\partial\\mathbf B/\\partial t$ は左辺がスカラー、右辺がベクトルで形が合わない"}),
+  mk("em-ampere", {text:"「電流のまわりに磁場の渦ができる」を表す式は？（電場は時間変化しないとき）", math:"",
+    opts:["\\nabla\\times"+B+"=\\mu_0"+J,"\\nabla\\cdot"+B+"=\\mu_0"+J,"\\nabla\\times"+E+"=\\mu_0"+J,"\\nabla\\cdot"+B+"=0"], ans:0,
+    exp:["磁場の渦 $\\nabla\\times"+B+"$ が電流密度 $"+J+"$ で決まる（アンペールの法則）","$\\nabla\\cdot\\mathbf B=\\mu_0\\mathbf J$ は左辺がスカラー、右辺がベクトルで形が合わない"], tip:"電場が時間変化するときは右辺に $\\mu_0\\varepsilon_0\\,\\partial\\mathbf E/\\partial t$ が足される（マクスウェルが足した項）"}),
+  mk("em-names", {text:"「電荷が電場の湧き出し口」を表す式の名前は？", math:"",
+    opts:[W("ガウスの法則"),W("ファラデーの法則"),W("アンペールの法則"),W("クーロンゲージ")], ans:0,
+    exp:["$\\nabla\\cdot\\mathbf E=\\rho/\\varepsilon_0$ がガウスの法則","ファラデー＝$\\nabla\\times\\mathbf E$、アンペール＝$\\nabla\\times\\mathbf B$"]}),
+  mk("em-uniform", {text:"一様な電場 $"+E+"=(0,0,E_0)$（$E_0$ は定数）のとき", math:"\\nabla\\cdot"+E,
+    opts:["0","E_0","3E_0","(0,0,E_0)"], ans:0,
+    exp:["$\\dfrac{\\partial 0}{\\partial x}+\\dfrac{\\partial 0}{\\partial y}+\\dfrac{\\partial E_0}{\\partial z}=0+0+0=0$（定数は微分すると 0）","ガウスの法則から $\\rho=\\varepsilon_0\\nabla\\cdot\\mathbf E=0$：この空間に電荷は無い"], tip:"コンデンサーの極板のあいだがこれ。電荷は極板の上にだけある"}),
+  mk("em-ball", {text:"一様に帯電した球の内側では $"+E+"=k\\,(x,y,z)$（$k$ は定数）。ガウスの法則から電荷密度 $\\rho$ は？", math:"",
+    opts:["3\\varepsilon_0 k","\\varepsilon_0 k","\\dfrac{3k}{\\varepsilon_0}","0"], ans:0,
+    exp:["$\\nabla\\cdot\\mathbf E=k\\left(\\dfrac{\\partial x}{\\partial x}+\\dfrac{\\partial y}{\\partial y}+\\dfrac{\\partial z}{\\partial z}\\right)=3k$","$\\nabla\\cdot\\mathbf E=\\rho/\\varepsilon_0$ なので $\\rho=\\varepsilon_0\\cdot 3k=3\\varepsilon_0 k$"], tip:"∇·r = 3 がここで効く"}),
+  mk("em-point", {text:"点電荷の電場は $"+E+"\\propto \\mathbf r/r^3$。電荷の無い場所（$r\\neq0$）では", math:"\\nabla\\cdot"+E,
+    opts:["0","\\dfrac{3}{r^3}","\\dfrac{1}{r^2}","\\dfrac{\\rho}{\\varepsilon_0}\\neq 0"], ans:0,
+    exp:["$\\nabla\\cdot(g(r)\\mathbf r)=r\\,g'+3g$ に $g=r^{-3}$：$-3r^{-3}+3r^{-3}=0$","電荷の無い所に湧き出しは無い。全部 $r=0$ の点電荷から湧き出している"]}),
+  mk("em-static", {text:"静電場（時間変化しない電場）で必ず成り立つのは？", math:"",
+    opts:["\\nabla\\times"+E+"=\\mathbf 0","\\nabla\\cdot"+E+"=0",E+"=\\mathbf 0","\\nabla\\times"+E+"=\\dfrac{\\rho}{\\varepsilon_0}"], ans:0,
+    exp:["ファラデーの法則で $\\partial\\mathbf B/\\partial t=0$ なら $\\nabla\\times\\mathbf E=\\mathbf 0$","だから $\\mathbf E=-\\nabla\\phi$ と電位で書ける（grad の rot は 0）。$\\nabla\\cdot\\mathbf E$ は電荷があれば 0 ではない"]}),
+  mk("em-wire", {text:"直線電流（z 軸）のまわりの磁場は $"+B+"\\propto\\dfrac{(-y,\\,x,\\,0)}{x^2+y^2}$。導線の外では", math:"\\nabla\\times"+B,
+    opts:["\\mathbf 0","(0,0,2)","\\left(0,0,\\dfrac{2}{x^2+y^2}\\right)","0\\ (\\text{スカラー})"], ans:0,
+    exp:["$s^2=x^2+y^2$ と書く。z 成分：$\\dfrac{\\partial}{\\partial x}\\dfrac{x}{s^2}-\\dfrac{\\partial}{\\partial y}\\dfrac{-y}{s^2}=\\dfrac{s^2-2x^2}{s^4}+\\dfrac{s^2-2y^2}{s^4}=\\dfrac{2s^2-2s^2}{s^4}=0$","x, y 成分も 0。導線の外には電流が無いから、アンペールの法則 $\\nabla\\times\\mathbf B=\\mu_0\\mathbf J=\\mathbf 0$ と合う"],
+    tip:"ぐるっと回っているのに rot は 0。渦の「芯」は導線の中にだけある"}),
+  mk("em-inside", {text:"太い導線の内側では $"+B+"=c\\,(-y,\\,x,\\,0)$（$c$ は定数）。", math:"\\nabla\\times"+B,
+    opts:["(0,0,2c)","\\mathbf 0","(0,0,-2c)","2c"], ans:0,
+    exp:["z 成分：$\\dfrac{\\partial (cx)}{\\partial x}-\\dfrac{\\partial (-cy)}{\\partial y}=c+c=2c$、x, y 成分は 0","$\\nabla\\times\\mathbf B=\\mu_0\\mathbf J$ なので、電流は z 向きに一様に流れている"], tip:"rot の答えはベクトル。2c だけだとスカラーで形が合わない"}),
+  mk("em-pot", {text:"電位 $\\phi=-E_0 z$ のとき、$"+E+"=-\\nabla\\phi$ は？", math:"",
+    opts:["(0,0,E_0)","(0,0,-E_0)","-E_0 z","(0,0,-E_0 z)"], ans:0,
+    exp:["$\\nabla\\phi=\\left(0,0,\\dfrac{\\partial(-E_0z)}{\\partial z}\\right)=(0,0,-E_0)$","マイナスをつけて $\\mathbf E=(0,0,E_0)$。電場は電位が下がる向きを向く"]}),
+  mk("em-poisson", {text:"ガウスの法則に $"+E+"=-\\nabla\\phi$ を入れると？", math:"",
+    opts:["\\nabla^2\\phi=-\\dfrac{\\rho}{\\varepsilon_0}","\\nabla^2\\phi=\\dfrac{\\rho}{\\varepsilon_0}","\\nabla\\phi=-\\dfrac{\\rho}{\\varepsilon_0}","\\nabla\\times\\phi=\\dfrac{\\rho}{\\varepsilon_0}"], ans:0,
+    exp:["$\\nabla\\cdot(-\\nabla\\phi)=-\\nabla^2\\phi=\\dfrac{\\rho}{\\varepsilon_0}$","両辺に −1 をかけて $\\nabla^2\\phi=-\\rho/\\varepsilon_0$（ポアソン方程式）"], tip:"電荷の無い所では ∇²φ = 0（ラプラス方程式）"}),
+  mk("em-vecpot", {text:"$"+B+"=\\nabla\\times\\mathbf A$（ベクトルポテンシャル）と書くと、自動で成り立つのは？", math:"",
+    opts:["\\nabla\\cdot"+B+"=0","\\nabla\\times"+B+"=\\mathbf 0","\\nabla\\cdot"+E+"=0",B+"=\\mathbf 0"], ans:0,
+    exp:["$\\nabla\\cdot\\mathbf B=\\nabla\\cdot(\\nabla\\times\\mathbf A)=0$","rot の div は必ず 0 なので、磁場のガウスの法則が自動で満たされる"]}),
+  mk("em-wave", {text:"真空（$\\rho=0,\\ "+J+"=\\mathbf 0$）で $\\nabla\\times(\\nabla\\times"+E+")$ を2通りに計算すると出てくる式は？", math:"",
+    opts:["\\nabla^2"+E+"=\\mu_0\\varepsilon_0\\dfrac{\\partial^2"+E+"}{\\partial t^2}","\\nabla^2"+E+"=-\\mu_0\\varepsilon_0\\dfrac{\\partial^2"+E+"}{\\partial t^2}","\\nabla^2"+E+"=\\mathbf 0","\\nabla\\cdot"+E+"=\\mu_0\\varepsilon_0\\dfrac{\\partial"+E+"}{\\partial t}"], ans:0,
+    exp:["公式で：$\\nabla\\times(\\nabla\\times\\mathbf E)=\\nabla(\\nabla\\cdot\\mathbf E)-\\nabla^2\\mathbf E=-\\nabla^2\\mathbf E$（真空で $\\nabla\\cdot\\mathbf E=0$）",
+      "ファラデーで：$\\nabla\\times\\left(-\\dfrac{\\partial\\mathbf B}{\\partial t}\\right)=-\\dfrac{\\partial}{\\partial t}(\\nabla\\times\\mathbf B)=-\\mu_0\\varepsilon_0\\dfrac{\\partial^2\\mathbf E}{\\partial t^2}$",
+      "2つを等しいとおいて $\\nabla^2\\mathbf E=\\mu_0\\varepsilon_0\\,\\partial^2\\mathbf E/\\partial t^2$：速さ $1/\\sqrt{\\mu_0\\varepsilon_0}$ の波＝光"], tip:"ここまでの ∇ の道具が全部つながって「光は電磁波」が出てくる"}),
+  ];
+ })(),
 ];
 
 const STAGES = [
   {id:"shape", nm:"形を見抜く", ds:"スカラー？ベクトル？・記号と名前"},
+  {id:"em", nm:"電磁気の入口", ds:"マクスウェル方程式を div・rot で読む", need:"shape"},
   {id:"mix", nm:"ミックス", ds:"全部から10問", need:"shape"},
   {id:"grad", nm:"grad", ds:"勾配をその場で計算", need:"shape"},
   {id:"div", nm:"div", ds:"発散をその場で計算", need:"grad"},
@@ -389,9 +459,110 @@ const catOf = q => q.id.startsWith("gen-") ? q.id.slice(4) : q.stage;
 
 /* ========== 保存（この端末だけ） ========== */
 const LS = "nabla-v1";
-let save = {best:{}, miss:{}, total:0, correct:0, timer:10, clear:{}, overcome:0, cat:{}};  // cat は星図の能力値が読む（分野ごとの c 正解数・n 出題数・at 最後に答えた時刻）
+let save = {best:{}, miss:{}, total:0, correct:0, timer:10, clear:{}, overcome:0, cat:{}, log:{}};  // cat は星図の能力値が読む（分野ごとの c 正解数・n 出題数・at 最後に答えた時刻）
 try { const s = JSON.parse(localStorage.getItem(LS)); if (s) save = Object.assign(save, s); } catch(e){}
 function persist(){ try { localStorage.setItem(LS, JSON.stringify(save)); } catch(e){} }
+/* ========== 日付つきの記録 ========== */
+// save.log = { "2026-12-03": { c:{grad:[正解,出題], ...}, over: 克服数 } }（端末の日付）
+const today = () => new Date().toLocaleDateString("sv-SE");
+function logAns(q, ok, over){
+  save.log = save.log || {};
+  const d = save.log[today()] = save.log[today()] || {c:{}, over:0};
+  const k = catOf(q); const a = d.c[k] = d.c[k] || [0,0];
+  a[1]++; if (ok) a[0]++; if (over) d.over++;
+  dirtyDrive = true;
+}
+const CATNM = {shape:"形", grad:"grad", div:"div", rot:"rot", lap:"∇²", famous:"有名な式", em:"電磁気"};
+function sumDays(from, to){ // from 日前〜to 日前（0=今日）の合計
+  const out = {}; let c=0, n=0, over=0;
+  for (let i=from; i<=to; i++){
+    const d = new Date(); d.setDate(d.getDate()-i); const e = (save.log||{})[d.toLocaleDateString("sv-SE")]; if (!e) continue;
+    over += e.over||0;
+    for (const [k,[a,b]] of Object.entries(e.c)){ out[k] = out[k] || [0,0]; out[k][0]+=a; out[k][1]+=b; c+=a; n+=b; }
+  }
+  return {cat:out, c, n, over};
+}
+const pct = (a,b) => b ? Math.round(100*a/b) : null;
+function growHtml(){
+  const t = sumDays(0,0), w = sumDays(0,6), pw = sumDays(7,13);
+  const rows = Object.keys(CATNM).filter(k=>w.cat[k]).map(k=>{
+    const [a,b]=w.cat[k]; const p=pct(a,b); const q = pw.cat[k] ? pct(pw.cat[k][0], pw.cat[k][1]) : null;
+    const diff = q==null ? '' : (p>q ? `<span class="up">↑${p-q}</span>` : p<q ? `<span class="dn">↓${q-p}</span>` : '<span class="muted">→</span>');
+    return `<tr><td>${esc(CATNM[k])}</td><td>${a}/${b}</td><td><b>${p}%</b> ${diff}</td></tr>`; }).join("");
+  const days = []; for (let i=6;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); const e=(save.log||{})[d.toLocaleDateString("sv-SE")]; const n=e?Object.values(e.c).reduce((s,x)=>s+x[1],0):0; days.push([d.getDate(), n]); }
+  const mx = Math.max(1, ...days.map(x=>x[1]));
+  return `<div class="panel grow">
+    <div class="gt">今日の積み上げ</div>
+    <div class="kv" style="margin:2px 0 8px"><div>今日<b>${t.n}<small> 問</small></b></div><div>正解<b>${t.c}</b></div><div>克服<b class="gold">${t.over}</b></div></div>
+    <div class="days">${days.map(([dd,n])=>`<div><i style="height:${Math.round(34*n/mx)}px" class="${n?'on':''}"></i><span>${dd}</span></div>`).join("")}</div>
+    ${rows?`<table class="gtab"><tr><th>直近7日</th><th>正解/出題</th><th>正解率（前の週から）</th></tr>${rows}</table>`:'<div class="small muted">まだ記録がない。1回やるとここに出る</div>'}
+    <div class="small muted" id="dsync">${driveNote()}</div></div>`;
+}
+
+/* ========== Drive に記録を置く（星図スマホ版のログインを借りる） ========== */
+const AUTH = "https://starmap-auth.kane0-4771ryo.workers.dev/";
+let dirtyDrive = false, driveMsg = "";
+const lget = k => { try { return localStorage.getItem(k); } catch(e){ return null; } };
+const lset = (k,v) => { try { localStorage.setItem(k,v); } catch(e){} };
+function driveNote(){
+  if (driveMsg) return esc(driveMsg);
+  if (!lget("starmap-sid") && !lget("starmap-tok")) return '星図（<a href="../" style="color:var(--acc)">こちら</a>）で Google にログインしておくと、記録が Drive の授業資料\\_ミニゲーム にも残る';
+  const at = +lget("nabla-drive-at"); return at ? "Drive に記録を置いた：" + new Date(at).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}) : "Drive にはまだ置いていない";
+}
+async function gtoken(force){
+  if (!force) { try { const t = JSON.parse(lget("starmap-tok")); if (t && t.t && t.exp > Date.now()+30000) return t.t; } catch(e){} }
+  const sid = lget("starmap-sid"); if (!sid) return null;
+  const r = await fetch(AUTH+"refresh", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({sid})});
+  if (r.status !== 200) return null;
+  const j = await r.json(); if (!j.access_token) return null;
+  lset("starmap-tok", JSON.stringify({t:j.access_token, exp:Date.now()+((+j.expires_in||3600)-60)*1000}));
+  return j.access_token;
+}
+async function gapi(path, opt={}, again=true){
+  const t = await gtoken(!again); if (!t) throw new Error("login");
+  const r = await fetch("https://www.googleapis.com/"+path, {...opt, headers:{...(opt.headers||{}), Authorization:"Bearer "+t}});
+  if (r.status===401 && again) return gapi(path, opt, false);
+  if (!r.ok) { const e = new Error("Drive "+r.status); e.status = r.status; throw e; }
+  return r;
+}
+async function gfind(q){ const r = await gapi("drive/v3/files?"+new URLSearchParams({q:q+" and trashed = false", orderBy:"modifiedTime desc", pageSize:"1", fields:"files(id,parents)"})); return ((await r.json()).files||[])[0]; }
+async function gfolder(){
+  let f = lget("nabla-drive-folder"); if (f) return f;
+  const ph = await gfind("name = '_スマホ' and mimeType = 'application/vnd.google-apps.folder'");
+  if (!ph || !ph.parents) throw new Error("no _スマホ");
+  const par = ph.parents[0];
+  let mg = await gfind(`name = '_ミニゲーム' and mimeType = 'application/vnd.google-apps.folder' and '${par}' in parents`);
+  if (!mg) mg = await (await gapi("drive/v3/files?fields=id", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({name:"_ミニゲーム", mimeType:"application/vnd.google-apps.folder", parents:[par]})})).json();
+  lset("nabla-drive-folder", mg.id); return mg.id;
+}
+async function pushDrive(){
+  if (!dirtyDrive || (!lget("starmap-sid") && !lget("starmap-tok"))) return;
+  dirtyDrive = false;
+  const data = JSON.stringify({app:"∇早押し", at:Date.now(), total:save.total, correct:save.correct, overcome:save.overcome, cat:save.cat, clear:save.clear, best:save.best, missing:Object.keys(save.miss), log:save.log}, null, 1);
+  try {
+    let id = lget("nabla-drive-file");
+    if (id) {
+      try { await gapi(`upload/drive/v3/files/${id}?uploadType=media`, {method:"PATCH", headers:{"Content-Type":"application/json"}, body:data, keepalive:data.length<60000}); }
+      catch(e){ if (e.status===404) { id=null; try{localStorage.removeItem("nabla-drive-file");localStorage.removeItem("nabla-drive-folder");}catch(_){} } else throw e; }
+    }
+    if (!id) {
+      const folder = await gfolder();
+      const old = await gfind(`name = '∇早押し_記録.json' and '${folder}' in parents`);
+      if (old) { id = old.id; await gapi(`upload/drive/v3/files/${id}?uploadType=media`, {method:"PATCH", headers:{"Content-Type":"application/json"}, body:data}); }
+      else {
+        const b = "nabla"+Date.now(), meta = {name:"∇早押し_記録.json", parents:[folder], mimeType:"application/json"};
+        const body = `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${data}\r\n--${b}--`;
+        id = (await (await gapi("upload/drive/v3/files?uploadType=multipart&fields=id", {method:"POST", headers:{"Content-Type":"multipart/related; boundary="+b}, body})).json()).id;
+      }
+      lset("nabla-drive-file", id);
+    }
+    lset("nabla-drive-at", String(Date.now())); driveMsg = "";
+  } catch(e){ dirtyDrive = true; driveMsg = e.message==="login" ? "Drive に置けなかった（星図でログインし直すと直る）" : navigator.onLine===false ? "オフラインなので、つながったら Drive に置く" : "Drive に置けなかった（"+e.message+"）。次にまた試す"; }
+  const el = document.getElementById("dsync"); if (el) el.innerHTML = driveNote();
+}
+document.addEventListener("visibilitychange", ()=>{ if (document.hidden) pushDrive(); });
+window.addEventListener("online", ()=>pushDrive());
+
 
 /* ========== 出題 ========== */
 function weightedPick(pool, avoid){
@@ -436,6 +607,7 @@ function home(){
   <h1>∇ 早押し</h1>
   <div class="small muted" style="margin:4px 0 0">1回10問。いつやめてもOK。連続正解でコンボ倍率が上がる</div>
   <div class="kv" style="margin:14px 0 0"><div>克服した問題<b class="gold">${save.overcome}</b></div><div>克服待ち<b>${Object.keys(save.miss).length}</b></div><div>正解<b>${save.correct}</b></div></div>
+  ${growHtml()}
   <h2>1問の制限時間</h2>
   <div class="seg" id="tm">${[6,10,15,0].map(s=>`<button data-s="${s}" class="${s===t?'on':''}">${s?s+'秒':'なし（じっくり）'}</button>`).join("")}</div>
   <h2>ステージ</h2>
@@ -505,6 +677,7 @@ function answer(j){
     const sk = save.cat[catOf(q)] = save.cat[catOf(q)] || {c:0, n:0, at:0}; sk.n++; sk.c++; sk.at = Date.now();
     let over = false;
     if (save.miss[q.id]) { delete save.miss[q.id]; save.overcome++; G.over++; over = true; }
+    logAns(q, true, over);
     btns[j].classList.add("ok"); btns.forEach((b,k)=>{ if(k!==j) b.classList.add("dimmed"); });
     document.getElementById("sc").textContent = G.score;
     const cb = document.getElementById("cb");
@@ -516,6 +689,7 @@ function answer(j){
   } else {
     G.combo = 0;
     save.miss[q.id] = Math.min((save.miss[q.id]||0) + 1, 3);
+    logAns(q, false, false);
     const sk = save.cat[catOf(q)] = save.cat[catOf(q)] || {c:0, n:0, at:0}; sk.n++; sk.at = Date.now();
     G.wrong.push({q, j});
     btns[q.ans].classList.add("ok");
@@ -559,7 +733,7 @@ function result(quit){
   if (!quit && (save.best[bk]==null || G.score>save.best[bk])) { save.best[bk]=G.score; isNew=true; }
   let opened = [];
   if (!quit && G.correct>=CLEAR && !save.clear[G.stage]) { save.clear[G.stage]=true; opened = STAGES.filter(s=>s.need===G.stage); }
-  persist();
+  persist(); pushDrive();
   const st = STAGES.find(s=>s.id===G.stage);
   app.innerHTML = `
   <div class="small muted">${esc(st.nm)}・${save.timer?save.timer+'秒':'時間なし'}${quit?'・途中でやめた':''}</div>
@@ -571,6 +745,7 @@ function result(quit){
   ${G.wrong.length?`<h2>まちがえた問題</h2>`+G.wrong.map(({q})=>`<div class="panel rv">
      <div class="q">${T(esc(q.text||q.kind))}</div>${q.math?`<div class="mx">${K(q.math)}</div>`:''}
      <div class="a mx" style="margin-top:6px">答え ${typeof q.opts[q.ans]==='string'?K(q.opts[q.ans]):esc(q.opts[q.ans].t)}</div></div>`).join(""):(done?'<div class="panel" style="margin-top:12px">全問正解。いいね</div>':'')}
+  ${(()=>{const t=sumDays(0,0);return `<div class="small muted" style="margin-top:10px">今日はここまで ${t.n} 問・正解 ${t.c}・克服 ${t.over}</div>`})()}
   <div class="row"><button class="btn" id="ag"><span>もう一回</span></button><button class="btn ghost" id="hm"><span>ステージ選択</span></button></div>`;
   const stage=G.stage; G=null;
   document.getElementById("ag").onclick=()=>start(stage);

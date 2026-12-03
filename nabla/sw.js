@@ -1,5 +1,5 @@
 // オフラインで遊べるように、ページ一式を端末に置いておく
-const CACHE = "nabla-v5";
+const CACHE = "nabla-v6";
 const FILES = [
   "./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png",
   "katex/katex.min.js", "katex/katex.min.css",
@@ -32,7 +32,7 @@ self.addEventListener("activate", e => {
 });
 // 通信できるときは新しい版を取りに行き、だめなら端末の分で動かす
 self.addEventListener("fetch", e => {
-  if (e.request.method !== "GET") return;
+  if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
     fetch(e.request).then(r => {
       if (r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); }
