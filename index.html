@@ -170,6 +170,25 @@ math{white-space:nowrap}math *{overflow-wrap:normal;word-break:normal}
 }
 @media (min-width:700px) and (max-width:999.98px){.player{margin:0 -12px;padding-left:12px;padding-right:12px}}
 @media (min-width:700px){.wrap:not(.vpage){max-width:760px}h1{font-size:40px}.cb .cm b{font-size:52px}}
+/* 能力値 */
+.ablc{display:block;width:100%;text-align:left;color:inherit;font:inherit;border:0;cursor:pointer}
+.ablc .k{font-size:11px;letter-spacing:.3em;color:var(--acc);font-weight:700}
+.abl-radar{display:block;width:100%;max-width:320px;margin:4px auto 6px;overflow:visible}
+.abl-radar .grid{fill:none;stroke:rgba(215,232,255,.16);stroke-width:1}
+.abl-radar .val{fill:rgba(63,210,255,.28);stroke:var(--acc);stroke-width:1.6;stroke-linejoin:round}
+.abl-radar text{font-size:9.5px;fill:rgba(215,232,255,.65);font-weight:700}
+.abl-key{display:flex;gap:12px;font-size:11px;opacity:.75;margin:6px 0}
+.abl-key i{display:inline-block;width:10px;height:6px;margin-right:4px;vertical-align:1px}
+.abl-key i.v,.abl-bar i.v{background:rgba(63,210,255,.38)}.abl-key i.s,.abl-bar i.s{background:var(--acc)}.abl-key i.a,.abl-bar i.a{background:#fff}
+.abl-rs{font-size:24px;color:var(--acc);font-style:italic}
+.abl-row{display:grid;grid-template-columns:1fr auto;gap:3px 10px;width:100%;text-align:left;padding:9px 0;background:none;border:0;border-bottom:1px solid rgba(215,232,255,.1);color:inherit;font:inherit;font-size:14px;cursor:pointer}
+.abl-row .sc{font-weight:700;font-style:italic;color:var(--acc)}
+.abl-bar{grid-column:1/-1;display:flex;height:6px;background:rgba(215,232,255,.08);overflow:hidden}
+.abl-bar i{display:block;height:100%}
+.abl-why{grid-column:1/-1;font-size:12px;line-height:1.7;opacity:.75}
+.abl-stale{font-style:normal;font-size:10px;margin-left:8px;padding:1px 6px;border:1px solid #ffd400;color:#ffd400}
+#abl-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--acc);color:#061433;font-weight:700;padding:9px 18px;opacity:0;transition:.25s;z-index:99;pointer-events:none;max-width:90vw}
+#abl-toast.show{opacity:1;transform:translate(-50%,0)}
 .login{position:fixed;left:0;right:0;bottom:0;z-index:20;display:none;gap:12px;align-items:center;justify-content:space-between;background:var(--panel2);border-top:1px solid var(--line);padding:12px max(4vw,16px) calc(12px + env(safe-area-inset-bottom,0px))}
 .login.on{display:flex}
 .login .btn{flex:none}
@@ -360,7 +379,7 @@ function home() {
   const nv = nextVid(), L = D.lectures.find(x => x.name === nv.lecture) || { const: '' };
   const all = D.videos.length, sn = D.videos.filter(v => seen(v.key)).length;
   let h = `<span class="lbl">GALAXY</span><h1>大学物理の星図</h1>${countHtml(D.videos)}<p class="st">PC の書き出し ${esc(new Date(D.at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }))}</p>
-    <button class="panel next" data-open="${esc(nv.key)}"><div class="k">次に見る</div><div class="t">${esc(nv.lecture)} ${label(nv)}　${esc(nv.title)}</div>${starsHtml(vids(nv.lecture))}<div class="small muted" style="margin-top:6px">${esc(L.const)}</div></button>`;
+    <button class="panel next" data-open="${esc(nv.key)}"><div class="k">次に見る</div><div class="t">${esc(nv.lecture)} ${label(nv)}　${esc(nv.title)}</div>${starsHtml(vids(nv.lecture))}<div class="small muted" style="margin-top:6px">${esc(L.const)}</div></button>${ablCardHtml()}`;
   for (const r of D.regions) {
     const ls2 = D.lectures.filter(l => l.region === r.id); if (!ls2.length) continue;
     h += `<h2>${esc(r.name)}</h2>`;
@@ -471,7 +490,7 @@ function quiz(i, a, bt) {
     } else if (a === 'next') {
       st.fb = null; st.picked = []; st.built = [];
       if (st.step + 1 < q.steps.length) st.step++;
-      else { st.done = true; const g = P.s[v.key] || (P.s[v.key] = {}); const r = st.miss ? 'd' : 'o'; if (r === 'o' || !g[i]) g[i] = r; if (!seen(v.key) && solved(v)) P.w[v.key] = Date.now(); save(); }
+      else { st.done = true; const ab0 = ablSnap(v); (P.t || (P.t = {}))[v.key] = Date.now(); setTimeout(() => ablNotify(ab0, v), 400); const g = P.s[v.key] || (P.s[v.key] = {}); const r = st.miss ? 'd' : 'o'; if (r === 'o' || !g[i]) g[i] = r; if (!seen(v.key) && solved(v)) P.w[v.key] = Date.now(); save(); }
     }
   }
   const box = $app.querySelector(`.stop[data-i="${i}"]`), y = box.getBoundingClientRect().top;
@@ -557,11 +576,212 @@ function bind() {
   $app.querySelectorAll('[data-lec]').forEach(b => b.onclick = () => lecture(b.dataset.lec));
   $app.querySelectorAll('[data-home]').forEach(b => b.onclick = home);
   $app.querySelectorAll('[data-gate]').forEach(b => b.onclick = () => gateView(b.dataset.gate));
-  $app.querySelectorAll('[data-seen]').forEach(b => b.onclick = () => { P.w[curVid.key] = Date.now(); save(); renderVideo(false); });
+  $app.querySelectorAll('[data-seen]').forEach(b => b.onclick = () => { const ab0 = ablSnap(curVid); P.w[curVid.key] = Date.now(); save(); renderVideo(false); ablNotify(ab0, curVid); });
+  $app.querySelectorAll('[data-ablpage]').forEach(b => b.onclick = ablPage);
   $app.querySelectorAll('.stop [data-q]').forEach(b => b.onclick = () => quiz(+b.closest('.stop').dataset.i, b.dataset.q, b));
 }
-function rerender() { if (view.name === 'home') home(); else if (view.name === 'lec') lecture(view.lec); else if (view.name === 'gate') gateView(view.id); else if (curVid) renderVideo(false); }
+function rerender() { if (view.name === 'home') home(); else if (view.name === 'lec') lecture(view.lec); else if (view.name === 'gate') gateView(view.id); else if (view.name === 'abl') ablPage(); else if (curVid) renderVideo(false); }
 
+/* ABL BEGIN */
+// 能力値の技能（2026-12-03 決定：星域＋細かい技能の2段）
+// 動画1本 → 主な技能1つ（SKILL_MAP）。ほかの科目に出てくる数学の動画は、数学の道具の技能も伸ばす（SKILL_ALSO）
+// 引き方：講義名 → `回-枝番` が先、なければ `回`
+const SKILLS = [
+  { id: 'm-ode', region: 'math', name: '微分方程式' },
+  { id: 'm-taylor', region: 'math', name: 'テイラー展開と近似' },
+  { id: 'm-fourier', region: 'math', name: 'フーリエとデルタ関数' },
+  { id: 'm-pde', region: 'math', name: '偏微分方程式' },
+  { id: 'm-vec', region: 'math', name: 'ベクトル解析', sub: 'grad・div・rot・∇²' },
+  { id: 'm-lin', region: 'math', name: '線形代数と固有値' },
+  { id: 'm-multi', region: 'math', name: '多変数の微積分と積分' },
+  { id: 'm-cplx', region: 'math', name: '複素数' },
+  { id: 'm-prob', region: 'math', name: '確率と統計' },
+
+  { id: 'k-polar', region: 'mech', name: '極座標の運動方程式' },
+  { id: 'k-ang', region: 'mech', name: '角運動量と中心力' },
+  { id: 'k-kepler', region: 'mech', name: 'ケプラー問題' },
+  { id: 'k-rigid', region: 'mech', name: '剛体と慣性モーメント' },
+  { id: 'k-rot', region: 'mech', name: '回転座標系と慣性力' },
+  { id: 'k-fluid', region: 'mech', name: '流体' },
+
+  { id: 't-first', region: 'thermo', name: '第一法則と熱容量' },
+  { id: 't-second', region: 'thermo', name: '第二法則とカルノー' },
+  { id: 't-entropy', region: 'thermo', name: 'エントロピー' },
+  { id: 't-func', region: 'thermo', name: '熱力学関数とマクスウェル' },
+  { id: 't-phase', region: 'thermo', name: '相平衡と相転移' },
+  { id: 't-chem', region: 'thermo', name: '化学平衡と溶液' },
+  { id: 't-elec', region: 'thermo', name: '電気化学' },
+
+  { id: 'e-field', region: 'em', name: '電場とガウスの法則' },
+  { id: 'e-pot', region: 'em', name: '電位' },
+  { id: 'e-cap', region: 'em', name: 'コンデンサー' },
+  { id: 'e-circ', region: 'em', name: '電流と回路' },
+  { id: 'e-mag', region: 'em', name: '磁場' },
+
+  { id: 'w-osc', region: 'wave', name: '単振動・減衰・強制振動' },
+  { id: 'w-coupled', region: 'wave', name: '連成振動と基準振動' },
+  { id: 'w-wave', region: 'wave', name: '波動方程式' },
+  { id: 'w-bc', region: 'wave', name: '境界条件とフーリエ' },
+
+  { id: 'a-lag', region: 'analytical', name: 'ラグランジアンと変分' },
+  { id: 'a-sym', region: 'analytical', name: '対称性と保存則' },
+  { id: 'a-ham', region: 'analytical', name: 'ハミルトン形式' },
+  { id: 'a-can', region: 'analytical', name: '正準変換' },
+  { id: 'a-pb', region: 'analytical', name: 'ポアソン括弧' },
+  { id: 'a-hj', region: 'analytical', name: 'ハミルトン–ヤコビ' },
+
+  { id: 'r-lorentz', region: 'rel', name: 'ローレンツ変換と時空図' },
+  { id: 'r-effect', region: 'rel', name: '縮む棒・遅れる時計' },
+  { id: 'r-4vec', region: 'rel', name: '4元ベクトル' },
+
+  { id: 'q-old', region: 'qm', name: '前期量子論' },
+  { id: 'q-wave', region: 'qm', name: '波と演算子' },
+  { id: 'q-unc', region: 'qm', name: '不確定性原理' },
+  { id: 'q-box', region: 'qm', name: '箱の中の粒子' },
+  { id: 'q-h', region: 'qm', name: '水素原子' },
+
+  { id: 's-grand', region: 'stat', name: '大分配関数' },
+  { id: 's-fermi', region: 'stat', name: 'フェルミ粒子' },
+  { id: 's-bose', region: 'stat', name: 'ボーズ粒子' },
+  { id: 's-real', region: 'stat', name: '実在気体' },
+
+  { id: 'c-unit', region: 'cm', name: '単位と誤差' },
+  { id: 'c-atom', region: 'cm', name: '原子と放射線' },
+  { id: 'c-bond', region: 'cm', name: '化学結合' },
+  { id: 'c-band', region: 'cm', name: 'バンドと固体' },
+  { id: 'c-semi', region: 'cm', name: '半導体素子' },
+  { id: 'c-circ', region: 'cm', name: '回路' }
+];
+const SKILL_MAP = {
+  '物理数学': { 1: 'm-ode', 2: 'm-taylor', 3: 'm-fourier', 4: 'm-pde', 5: 'm-vec', 6: 'm-lin', 7: 'm-multi', 8: 'm-cplx', 9: 'm-prob', 10: 'm-multi' },
+  '力学1': { 2: 'k-polar', 3: 'k-ang', 4: 'k-ang', 6: 'k-kepler', 7: 'k-kepler', 8: 'k-kepler', 10: 'k-rigid', 11: 'k-rigid', 12: 'k-rigid', 13: 'k-rigid', 14: 'k-rigid' },
+  '力学2': { 2: 'k-rot', 3: 'k-rot', 4: 'k-rot', 5: 'k-rot', 6: 'k-rot', 7: 'k-rot', 8: 'k-rigid', 9: 'k-rigid', 10: 'k-rigid', 11: 'k-rigid', 12: 'k-rigid', 13: 'a-lag', 14: 'a-sym' },
+  '連続体力学': { _: 'k-fluid' },
+  '熱力学': { 1: 't-first', 2: 'm-multi', 3: 't-first', 4: 't-first', 5: 't-second', 6: 't-second', 7: 't-second', 8: 't-entropy', 9: 't-func', 10: 't-func', 11: 't-func', '11-4': 'm-multi', '11-5': 'm-multi',
+    12: 't-phase', 13: 't-phase', 14: 't-phase', 15: 't-phase', 16: 't-phase', 17: 't-chem', 18: 't-chem', 19: 't-chem', 20: 't-chem', 21: 't-chem', 22: 't-chem', 23: 't-elec', 24: 't-elec' },
+  '電磁気学入門': { '1-1': 'c-unit', '1-2': 'c-unit', '1-3': 'm-vec', '1-4': 'm-vec', '1-5': 'm-vec', '1-6': 'm-taylor', '1-7': 'm-multi', '1-8': 'm-vec',
+    2: 'e-field', 3: 'e-pot', '3-8': 'e-cap', 4: 'e-cap', 5: 'e-circ', 6: 'e-circ', 8: 'e-mag' },
+  '振動と波動': { 1: 'w-osc', 2: 'w-osc', 3: 'w-osc', 4: 'w-coupled', 5: 'w-coupled', 6: 'w-wave', 7: 'w-wave', 9: 'w-bc', 10: 'w-bc', 11: 'w-bc', 12: 'w-bc', 13: 'w-bc', '14-1': 'w-wave', 14: 'w-bc' },
+  '解析力学': { 1: 'a-lag', 2: 'a-lag', 3: 'a-lag', '3-1': 'a-sym', 4: 'a-sym', 5: 'a-ham', 6: 'a-ham', 7: 'a-can', 8: 'a-can', 9: 'a-pb', 10: 'a-pb', 11: 'a-hj', 12: 'a-ham' },
+  '相対性理論': { 1: 'r-lorentz', 2: 'r-lorentz', 3: 'r-lorentz', 4: 'r-effect', '4-1': 'r-lorentz', 5: 'r-lorentz', 6: 'r-4vec', 7: 'r-4vec', 8: 'r-4vec' },
+  '量子力学入門': { 1: 'q-wave', 2: 'q-wave', 3: 'q-old', 4: 'q-old', 5: 'q-old', 6: 'q-unc', '6-4': 'q-wave', '6-5': 'q-wave', 7: 'q-wave', 8: 'q-wave', 9: 'q-unc', '9-5': 'q-wave', '9-6': 'q-wave', 10: 'q-box', 11: 'q-h' },
+  '統計力学2': { 1: 's-grand', 2: 's-grand', '2-4': 's-fermi', 3: 's-fermi', 4: 's-fermi', 5: 's-fermi', 6: 's-bose', '6-1': 's-fermi', 7: 's-bose', 8: 's-bose', '8-2': 's-real', '8-3': 's-real' },
+  '物性物理学入門': { 1: 'c-unit', 2: 'c-unit', 3: 'c-atom', 4: 'c-atom', '4-6': 'c-band', '4-7': 'c-band', 5: 'c-bond', 6: 'c-band', 7: 'c-semi', '7-1': 'c-band', '7-2': 'c-band', '7-3': 'c-band', 8: 'c-semi', 9: 'c-circ' }
+};
+// 数学の道具も伸ばす動画（主な技能とは別に）
+const SKILL_ALSO = {
+  '熱力学': { '2-3': 'm-taylor' },
+  '連続体力学': { 6: 'm-cplx', 10: 'm-cplx' },
+  '量子力学入門': { '2-1': 'm-vec', '3-6': 'm-vec', '2-6': 'm-cplx', '4-4': 'm-prob', '6-5': 'm-lin', '9-6': 'm-multi', 11: 'm-pde' },
+  '振動と波動': { 4: 'm-lin', 9: 'm-fourier', 10: 'm-fourier', 13: 'm-pde', '14-2': 'm-fourier', '14-3': 'm-fourier' },
+  '物性物理学入門': { '2-5': 'm-prob', '2-8': 'm-prob' },
+  '力学2': { '6-2': 'm-cplx', 8: 'm-lin', 9: 'm-lin' },
+  '解析力学': { '3-4': 'm-multi' },
+  '統計力学2': { '5-1': 'm-taylor' }
+};
+
+/* ABL-CORE BEGIN（スマホ版にも同じものを入れる：scratchpad/phone_abl.py） */
+const ABL_DAY = 86400000;
+function skillLook(map, v) { const m = map[v.lecture]; if (!m) return null; return m[`${v.no}-${v.part}`] || m[v.no] || m._ || null; }
+// ctx = { videos, regionOf(lecture), w(key)→見た時刻|0, g(key,i)→'o'|'d'|null, t(key)→さわった時刻|0, gates:[{lecture,from,to,pass}], games:{技能id:正解数, '@技能id':時刻} }
+function skillsOf(v, ctx) {
+  const a = skillLook(SKILL_MAP, v), b = skillLook(SKILL_ALSO, v);
+  // 表にない講義・回は、講義の星域のいちばん初めの技能へ
+  const main = a || (() => { const r = ctx && ctx.regionOf ? ctx.regionOf(v.lecture) : null, s = SKILLS.find(x => x.region === r); return s ? s.id : null; })();
+  return [main, b].filter((x, i, l) => x && l.indexOf(x) === i);
+}
+function ablSkill(id, ctx) {
+  const vs = ctx.videos.filter(v => skillsOf(v, ctx).includes(id));
+  const sec = vs.reduce((a, v) => a + (v.sec || 0), 0);
+  const seen = vs.length ? (sec ? vs.filter(v => ctx.w(v.key)).reduce((a, v) => a + (v.sec || 0), 0) / sec : vs.filter(v => ctx.w(v.key)).length / vs.length) : 0;
+  let n = 0, got = 0, o = 0, d = 0;
+  for (const v of vs) (v.stops || []).forEach((_, i) => { n++; const g = ctx.g(v.key, i); if (g === 'o') { got += 1; o++; } else if (g === 'd') { got += .4; d++; } });
+  const solve = n ? got / n : 0;
+  // 区切りテスト：受かったテストの範囲に入る動画の割合
+  let gate = 0;
+  const G = ctx.gates || [];
+  if (G.length) {
+    const inG = v => G.filter(g => g.lecture === v.lecture && v.no >= g.from && v.no <= g.to), inGate = vs.filter(v => inG(v).length);
+    if (inGate.length) gate = inGate.filter(v => inG(v).some(g => g.pass)).length / inGate.length;
+  }
+  const games = ctx.games || {}, game = games[id] || 0;
+  const arm = Math.min(20, gate * 20 + 20 * (1 - Math.exp(-game / 25)));
+  const pv = n ? seen * 30 : seen * 80, ps = n ? solve * 50 : 0;
+  const last = Math.max(0, ...vs.map(v => Math.max(+ctx.w(v.key) || 0, +ctx.t(v.key) || 0)), +(games['@' + id] || 0));
+  const score = Math.round(Math.min(100, pv + ps + arm));
+  return { id, n: vs.length, probs: n, o, d, seen, game, pv: Math.round(pv), ps: Math.round(ps), pa: Math.round(arm), score, last, stale: score > 0 && last > 0 && Date.now() - last > 30 * ABL_DAY };
+}
+function ablAllCtx(ctx, regions) {
+  const sk = {}; for (const s of SKILLS) sk[s.id] = ablSkill(s.id, ctx);
+  const rg = {};
+  for (const r of regions) {
+    const l = SKILLS.filter(s => s.region === r.id && sk[s.id].n);
+    const wsum = l.reduce((a, s) => a + sk[s.id].n, 0);
+    rg[r.id] = { score: wsum ? Math.round(l.reduce((a, s) => a + sk[s.id].score * sk[s.id].n, 0) / wsum) : 0, skills: l.map(s => s.id) };
+  }
+  return { sk, rg };
+}
+function ablRadarSvg(A, regions, active) {
+  const rs = regions.filter(r => A.rg[r.id] && A.rg[r.id].skills.length), n = rs.length; if (n < 3) return '';
+  const R = 70, cx = 110, cy = 92, pt = (i, k) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(a) * R * k, cy + Math.sin(a) * R * k]; };
+  const ring = k => rs.map((_, i) => pt(i, k).map(x => x.toFixed(1)).join(',')).join(' ');
+  const val = rs.map((r, i) => pt(i, Math.max(.03, A.rg[r.id].score / 100)).map(x => x.toFixed(1)).join(',')).join(' ');
+  const lab = rs.map((r, i) => { const [x, y] = pt(i, 1.2), on = r.id === active; return `<text x="${x.toFixed(1)}" y="${(y + 3).toFixed(1)}" text-anchor="middle" class="${on ? 'on' : ''}">${esc(r.name.replace('・', ''))}</text>`; }).join('');
+  return `<svg class="abl-radar" viewBox="0 0 220 184" role="img" aria-label="星域ごとの能力">
+    ${[.25, .5, .75, 1].map(k => `<polygon points="${ring(k)}" class="grid"/>`).join('')}
+    ${rs.map((_, i) => { const [x, y] = pt(i, 1); return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="grid"/>`; }).join('')}
+    <polygon points="${val}" class="val"/>${lab}</svg>`;
+}
+function ablRowsHtml(A, regionId, openId) {
+  return A.rg[regionId].skills.map(id => {
+    const s = A.sk[id], d = SKILLS.find(x => x.id === id), open = openId === id;
+    return `<button class="abl-row ${open ? 'open' : ''}" data-abl="${id}"><span class="nm">${esc(d.name)}${s.stale ? '<i class="abl-stale">久しぶり</i>' : ''}</span><span class="sc">${s.score}</span>
+      <span class="abl-bar"><i class="v" style="width:${s.pv}%"></i><i class="s" style="width:${s.ps}%"></i><i class="a" style="width:${s.pa}%"></i></span>
+      ${open ? `<span class="abl-why">見た ${s.pv}／${s.probs ? 30 : 80}（動画 ${s.n} 本の ${Math.round(s.seen * 100)}%）${s.probs ? `<br>解いた ${s.ps}／50（${s.probs} 問中 ○${s.o}${s.d ? `・△${s.d}` : ''}）` : '<br>まだ問題がない'}<br>腕だめし ${s.pa}／20（区切りテスト・ミニゲーム${s.game ? `、正解 ${s.game} 問` : ''}）${d.sub ? `<br>${esc(d.sub)}` : ''}</span>` : ''}</button>`;
+  }).join('');
+}
+const ABL_KEY = '<div class="abl-key"><span><i class="v"></i>見た</span><span><i class="s"></i>解いた</span><span><i class="a"></i>腕だめし</span></div>';
+// 「ベクトル解析 ＋3」の文
+function ablDiffText(before, after) {
+  const up = Object.entries(after).filter(([id, x]) => x > (before[id] || 0));
+  return up.length ? up.map(([id, x]) => `${SKILLS.find(s => s.id === id).name} ＋${x - (before[id] || 0)}`).join('　') : '';
+}
+/* ABL-CORE END */
+
+// ---------- スマホ版のつなぎ ----------
+// ∇早押し（同じサイトの nabla/）の記録：localStorage "nabla-v1" の cat = { grad:{c,n,at}, … } → ベクトル解析の腕だめし
+function ablGames() {
+  const g = {};
+  try { const s = JSON.parse(ls.get('nabla-v1') || 'null'); if (s && s.cat) { let c = 0, at = 0; for (const x of Object.values(s.cat)) { c += +x.c || 0; at = Math.max(at, +x.at || 0); } if (c) { g['m-vec'] = c; g['@m-vec'] = at; } } } catch (_) {}
+  return g;
+}
+function ablCtx() {
+  const T = (D && D.prog.t) || {}, t = P.t || {};
+  return { videos: D.videos, regionOf: lec => (D.lectures.find(l => l.name === lec) || {}).region, w: k => (D.prog.w[k] || P.w[k] || 0), g: grade, t: k => Math.max(T[k] || 0, t[k] || 0),
+    gates: ((D && D.gates) || []).filter(g => g.items && g.items.length).map(g => ({ lecture: g.lecture, from: g.from, to: g.to, pass: gState(g).key === 'pass' })), games: ablGames() };
+}
+const ablAll = () => ablAllCtx(ablCtx(), D.regions);
+function ablSnap(v) { const c = ablCtx(); return Object.fromEntries(skillsOf(v, c).map(id => [id, ablSkill(id, c).score])); }
+function ablToast(msg) {
+  let t = document.getElementById('abl-toast'); if (!t) { t = document.createElement('div'); t.id = 'abl-toast'; document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add('show'); clearTimeout(ablToast._t); ablToast._t = setTimeout(() => t.classList.remove('show'), 2400);
+}
+function ablNotify(before, v) { const t = ablDiffText(before, ablSnap(v)); if (t) ablToast('▲ ' + t); }
+let ablOpenId = null;
+function ablCardHtml() {
+  const A = ablAll();
+  return `<button class="panel ablc" data-ablpage><div class="k">ABILITY</div>${ablRadarSvg(A, D.regions, null)}<div class="small muted">押すと技能ごとの点が見られる</div></button>`;
+}
+function ablPage() {
+  view = { name: 'abl' };
+  const A = ablAll(), y = scrollY;
+  let h = `<div class="top"><button class="back" data-home>← 星図</button></div><div style="margin-top:14px"><span class="lbl">ABILITY</span></div><h1>能力</h1>${ablRadarSvg(A, D.regions, null)}${ABL_KEY}`;
+  for (const r of D.regions) { const g = A.rg[r.id]; if (!g || !g.skills.length) continue; h += `<h2 class="sh"><span>${esc(r.name)}</span><b class="abl-rs">${g.score}</b></h2><div class="abl">${ablRowsHtml(A, r.id, ablOpenId)}</div>`; }
+  $app.innerHTML = h; bind();
+  $app.querySelectorAll('[data-abl]').forEach(b => b.onclick = () => { ablOpenId = ablOpenId === b.dataset.abl ? null : b.dataset.abl; ablPage(); scrollTo(0, y); });
+  if (!ablPage.keep) scrollTo(0, 0);
+}
+/* ABL END */
 // ---------- 起動 ----------
 function bootMsg(t, ng) { const b = document.getElementById('boot'); if (b) { b.textContent = t; b.className = 'st' + (ng ? ' ng' : ''); } }
 function useData(d) { if (!d || !Array.isArray(d.videos)) return false; d.prog = d.prog || { w: {}, s: {} }; d.prog.w = d.prog.w || {}; d.prog.s = d.prog.s || {}; D = d; return true; }
