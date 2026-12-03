@@ -104,6 +104,9 @@ h2{font-size:17px;font-style:italic;font-weight:800;margin:22px 0 8px}
 .clr{font-size:11px;font-style:italic;color:var(--acc);border:1px solid var(--acc);padding:0 5px;margin-left:4px;vertical-align:2px}
 .goldq{position:relative}
 .goldq::before{content:"";position:absolute;inset:0 -8px;border:2px solid var(--gold);box-shadow:0 0 18px rgba(255,209,102,.35),inset 0 0 18px rgba(255,209,102,.15);pointer-events:none}
+.idk{display:block;margin:10px auto 0;font-size:13.5px;color:var(--muted);padding:8px 14px;min-height:40px}
+.prg{color:var(--acc);font-weight:700}
+.rvb{color:#04122c;background:var(--acc);font-style:italic;padding:1px 8px;margin-right:8px}
 .gb{color:#2a1c00;background:var(--gold);font-style:italic;padding:1px 8px;margin-right:8px}
 .gain.gold{color:var(--gold);text-shadow:0 0 14px rgba(255,209,102,.7)}
 .over{position:fixed;left:50%;top:28%;transform:translateX(-50%);font-size:34px;font-weight:800;font-style:italic;color:var(--gold);pointer-events:none;animation:over 1s forwards;text-shadow:0 0 16px rgba(255,209,102,.7)}
@@ -408,12 +411,20 @@ const FIXED = [
     exp:["電位とは「1 C あたりの位置エネルギー」。単位は V（ボルト）＝ J/C","1 C あたり $V$ のエネルギー差があるので、電荷 $q$ なら $qV$"], tip:"重力で言えば、電位は「高さ」、電荷は「質量」のような役"}),
   mk("ed","電位",{text:"一様な電場 $E$ の中で、電場の向きに距離 $d$ 離れた2点の電位差 $V$ は？", math:"", opts:["V=Ed","V=\\dfrac{E}{d}","V=Ed^2","V=E+d"], ans:0,
     exp:["電荷 $q$ を電場の向きに $d$ 動かすと、仕事は 力×距離 $=qE\\times d$","1 C あたりにすると $Ed$。これが電位差 $V$"], tip:"だから電場の単位は V/m とも書ける（N/C と同じもの）"}),
+  mk("cap","コンデンサー",{text:"2枚の金属板を向かい合わせたもの（コンデンサー）に電圧 $V$ をかけると、板にたまる電荷 $Q$ は？（$C$ は電気容量という定数）", math:"", opts:["Q=CV","Q=\\dfrac{V}{C}","Q=\\dfrac{C}{V}","Q=CV^2"], ans:0,
+    exp:["電圧を2倍にすると、たまる電荷も2倍：$Q$ は $V$ に比例","その比例定数が電気容量 $C$（単位 F＝C/V）。$Q=CV$"], tip:"C が大きい＝同じ電圧でたくさんためられる"}),
+  mk("capE","コンデンサー",{text:"コンデンサーの2枚の板のあいだ（真ん中あたり）の電場は？", math:"", opts:[W("どこでも同じ向き・同じ強さ"),W("板に近いほど強い"),W("真ん中で 0"),W("ぐるぐる渦を巻く")], ans:0,
+    exp:["＋の板から−の板へ、まっすぐ平行な電気力線が等間隔に並ぶ","だから板のあいだの電場は一様。強さは $E=\\dfrac{V}{d}$（$d$ は板の間隔）"]}),
   mk("vdir","電位",{text:"電場はどちらを向いている？", math:"", opts:[W("電位の高い所から低い所へ"),W("電位の低い所から高い所へ"),W("電位の等しい所に沿って"),W("電位とは関係ない")], ans:0,
     exp:["ボールが坂を下るように、＋の電荷は電位の低い方へ押される","電場は＋の電荷が押される向きなので、高い→低い"], tip:"大学ではこれを $\\mathbf E=-\\nabla\\phi$ と書く。マイナスが「下り坂の向き」の意味"}),
   mk("cur","電流",{text:"電流 $I$ とは？", math:"", opts:[W("1秒あたりに流れる電荷の量"),W("1 C あたりにかかる力"),W("1 m あたりの電位差"),W("電荷が動く速さ")], ans:0,
     exp:["電流は「導線のある断面を1秒間に通る電荷」：$I=\\dfrac{Q}{t}$","単位は A（アンペア）＝ C/s"]}),
   mk("ohm","電流",{text:"抵抗 $R$ に電圧 $V$ をかけたとき、流れる電流は？", math:"", opts:["I=\\dfrac{V}{R}","I=VR","I=\\dfrac{R}{V}","I=\\dfrac{V^2}{R}"], ans:0,
     exp:["オームの法則 $V=RI$","両辺を $R$ で割って $I=\\dfrac{V}{R}$。抵抗が大きいほど流れにくい"]}),
+  mk("series","回路",{text:"抵抗 $R_1$ と $R_2$ を一列（直列）につなぐと、全体の抵抗は？", math:"", opts:["R_1+R_2","\\dfrac{R_1R_2}{R_1+R_2}","R_1R_2","|R_1-R_2|"], ans:0,
+    exp:["直列では同じ電流 $I$ が両方を通る","電圧はそれぞれ $R_1I$ と $R_2I$。足すと $(R_1+R_2)I$ なので、全体の抵抗は $R_1+R_2$"], tip:"並列なら $\\dfrac{R_1R_2}{R_1+R_2}$（どちらよりも小さくなる）"}),
+  mk("power","回路",{text:"抵抗に電圧 $V$ がかかり電流 $I$ が流れているとき、1秒あたりに出る熱（消費電力 $P$）は？", math:"", opts:["P=IV","P=\\dfrac{V}{I}","P=I+V","P=IV^2"], ans:0,
+    exp:["1 C が通るたびに、電場が $V$ の仕事をする（$W=qV$）","1秒に $I$ C 通るので、1秒あたり $IV$。単位は W（ワット）＝ J/s"], tip:"オームの法則と合わせて $P=I^2R=\\dfrac{V^2}{R}$ とも書ける"}),
   mk("compass","磁場",{text:"方位磁針の N 極が指す向きを何という？", math:"", opts:[W("磁場（磁界）の向き"),W("電場の向き"),W("電流の向き"),W("重力の向き")], ans:0,
     exp:["磁場の向き＝そこに置いた方位磁針の N 極が指す向き","磁石のまわりでは、磁場は N 極から出て S 極に入る"]}),
   mk("wire","磁場",{text:"まっすぐな導線に電流を流すと、まわりの磁場はどんな形？", math:"", opts:[W("導線を中心にした輪（同心円）"),W("導線から外向きにまっすぐ"),W("導線と平行な線"),W("磁場はできない")], ans:0,
@@ -426,19 +437,23 @@ const FIXED = [
     exp:["ローレンツ力：$F=qvB$。電流は動く電荷の集まりなので、$F=IBL$ と同じ中身","向きは速度とも磁場とも垂直"], tip:"大学では向きまで込めて $\\mathbf F=q\\,\\mathbf v\\times\\mathbf B$（外積）と書く"}),
   mk("lorw","磁場",{text:"磁場からのローレンツ力は、動く電荷に仕事をする？", math:"", opts:[W("しない（速さは変わらない）"),W("する（速くなる）"),W("磁場が強いときだけする"),W("＋の電荷にだけする")], ans:0,
     exp:["仕事＝力×（力の向きに動いた距離）","ローレンツ力はいつも速度と垂直なので、力の向きには進まない → 仕事は 0","速さは変わらず、向きだけが変わる。だから磁場の中の電荷は円を描く"]}),
+  mk("circ","磁場",{text:"一様な磁場に、磁場と垂直な向きに電荷を打ち込むと、どんな動きをする？", math:"", opts:[W("同じ速さでぐるぐる回る（等速円運動）"),W("まっすぐ進む"),W("どんどん速くなる"),W("止まる")], ans:0,
+    exp:["ローレンツ力はいつも速度と垂直なので、速さは変わらず向きだけが変わる","向きだけが一定の割合で変わり続ける動き＝等速円運動"]}),
+  mk("radius","磁場",{text:"質量 $m$、電荷 $q$ の粒子が、磁場 $B$ の中を速さ $v$ で円運動している。円の半径を $a$ とすると？", math:"", opts:["a=\\dfrac{mv}{qB}","a=\\dfrac{qB}{mv}","a=\\dfrac{mv^2}{qB}","a=mvqB"], ans:0,
+    exp:["円運動には中心向きの力 $\\dfrac{mv^2}{a}$ が要る（向心力）。それをローレンツ力 $qvB$ が担う","$qvB=\\dfrac{mv^2}{a}$ を $a$ について解くと $a=\\dfrac{mv}{qB}$"], tip:"速いほど大きな円、磁場が強いほど小さな円"}),
   mk("flux","電磁誘導",{text:"一様な磁場 $B$ が、面積 $S$ の面を垂直に貫くとき、磁束 $\\Phi$ は？", math:"", opts:["\\Phi=BS","\\Phi=\\dfrac{B}{S}","\\Phi=\\dfrac{S}{B}","\\Phi=B^2S"], ans:0,
     exp:["磁束＝面を貫く磁場の「本数」のようなもの","磁場の強さ × 面積で $\\Phi=BS$。単位は Wb（ウェーバー）"]}),
   mk("induct","電磁誘導",{text:"コイルを貫く磁束が変化すると、何が起きる？", math:"", opts:[W("コイルに電圧（起電力）が生まれる"),W("コイルが止まる"),W("何も起きない"),W("コイルの抵抗が 0 になる")], ans:0,
     exp:["電磁誘導：磁束が時間変化すると、コイルに起電力が生まれる","大きさは $|V|=\\left|\\dfrac{\\Delta\\Phi}{\\Delta t}\\right|$（速く変えるほど大きい）"], tip:"大学ではこれを各点で書いて $\\nabla\\times\\mathbf E=-\\partial\\mathbf B/\\partial t$"}),
   mk("lenz","電磁誘導",{text:"電磁誘導で流れる電流の向きは？", math:"", opts:[W("磁束の変化を打ち消す向き"),W("磁束の変化を強める向き"),W("いつも時計回り"),W("磁場と同じ向き")], ans:0,
     exp:["レンツの法則：誘導電流は、磁束の変化をじゃまする向きに流れる","磁石を近づけると、近づけるのを押し返す向きの磁場を作る。式のマイナス $V=-\\dfrac{\\Delta\\Phi}{\\Delta t}$ がこの意味"]}),
-  mk("unit","大学へつなぐ",{text:"電場の単位として正しいのは？", math:"", opts:[W("V/m"),W("V·m"),W("A/m"),W("J")], ans:0,
+  mk("unit","単位",{text:"電場の単位として正しいのは？", math:"", opts:[W("V/m"),W("V·m"),W("A/m"),W("J")], ans:0,
     exp:["$V=Ed$ より $E=\\dfrac{V}{d}$ なので V/m","$F=qE$ より N/C とも書ける。V/m と N/C は同じもの"]}),
-  mk("lgauss","大学へつなぐ",{text:"大学の式 $\\nabla\\cdot\\mathbf E=\\rho/\\varepsilon_0$（$\\rho$ は電荷の密度）に対応する高校の内容は？", math:"", opts:[W("電荷から電場（電気力線）が出る"),W("電流のまわりに磁場ができる"),W("電磁誘導"),W("オームの法則")], ans:0,
+  mk("lgauss","高校とつなぐ",{stage:"em", text:"大学の式 $\\nabla\\cdot\\mathbf E=\\rho/\\varepsilon_0$（$\\rho$ は電荷の密度）に対応する高校の内容は？", math:"", opts:[W("電荷から電場（電気力線）が出る"),W("電流のまわりに磁場ができる"),W("電磁誘導"),W("オームの法則")], ans:0,
     exp:["$\\nabla\\cdot$（div）は「その点から湧き出す量」","「電荷のある所から電気力線が湧き出す」の式版。点電荷に使うとクーロンの法則が出てくる"]}),
-  mk("lamp","大学へつなぐ",{text:"大学の式 $\\nabla\\times\\mathbf B=\\mu_0\\mathbf J$（$\\mathbf J$ は電流の密度）に対応する高校の内容は？", math:"", opts:[W("電流のまわりに磁場ができる（右ねじ）"),W("電荷から電場が出る"),W("電磁誘導"),W("磁石の N と S")], ans:0,
+  mk("lamp","高校とつなぐ",{stage:"em", text:"大学の式 $\\nabla\\times\\mathbf B=\\mu_0\\mathbf J$（$\\mathbf J$ は電流の密度）に対応する高校の内容は？", math:"", opts:[W("電流のまわりに磁場ができる（右ねじ）"),W("電荷から電場が出る"),W("電磁誘導"),W("磁石の N と S")], ans:0,
     exp:["$\\nabla\\times$（rot）は「その点のまわりの渦の強さ」","「電流のまわりに輪の形の磁場」＝電流が磁場の渦を作る、の式版"]}),
-  mk("lfar","大学へつなぐ",{text:"大学の式 $\\nabla\\times\\mathbf E=-\\dfrac{\\partial\\mathbf B}{\\partial t}$ に対応する高校の内容は？", math:"", opts:[W("電磁誘導（レンツの法則）"),W("クーロンの法則"),W("右ねじの法則"),W("オームの法則")], ans:0,
+  mk("lfar","高校とつなぐ",{stage:"em", text:"大学の式 $\\nabla\\times\\mathbf E=-\\dfrac{\\partial\\mathbf B}{\\partial t}$ に対応する高校の内容は？", math:"", opts:[W("電磁誘導（レンツの法則）"),W("クーロンの法則"),W("右ねじの法則"),W("オームの法則")], ans:0,
     exp:["磁場が時間変化すると、電場の渦ができる","コイルに沿って電場がぐるっと回るので、電荷が押されて電流が流れる。マイナスはレンツの法則の向き"]}),
   ];
  })(),
@@ -501,6 +516,10 @@ const FIXED = [
  })(),
 ];
 
+// r の公式には、r が何かを問題文の頭に書く
+const RDEF = "$\\mathbf r=(x,y,z)$ は原点から見た場所を表す位置ベクトル、$r=|\\mathbf r|$ はその長さ（原点からの距離）";
+FIXED.forEach(q=>{ if (q.kind==="r の公式") q.text = RDEF + (q.text ? "。" + q.text.replace("$\\mathbf c$ は定ベクトル","$\\mathbf c$ は場所によらない一定のベクトル") : ""); });
+const ORDERED = new Set(["em0","em"]);   // 順番どおりに出すステージ
 const STAGES = [
   {id:"em0", nm:"電磁気ゼロから", ds:"高校の電磁気を一から（電荷・電場・電位・電流・磁場・電磁誘導）"},
   {id:"shape", nm:"形を見抜く", ds:"スカラー？ベクトル？・記号と名前"},
@@ -637,7 +656,17 @@ function weightedPick(pool, avoid){
   for (let i=0;i<list.length;i++){ r-=w[i]; if (r<=0) return list[i]; }
   return list[list.length-1];
 }
+function makeOrdered(stage){
+  const list = FIXED.filter(x=>x.stage===stage); const n = list.length;
+  save.pos = save.pos || {}; const pos = (save.pos[stage]||0) % n;
+  // 前に間違えた問題（もう通り過ぎたもの）を頭に3つまで、そのあと続きから
+  const back = list.map((q,i)=>[q,i]).filter(([q,i])=>save.miss[q.id] && i<pos).slice(0,3);
+  const out = back.map(([q,i])=>Object.assign({}, q, {seq:i, review:true}));
+  for (let k=0; out.length<N_Q && k<n; k++){ const i=(pos+k)%n; if (out.some(x=>x.id===list[i].id)) continue; out.push(Object.assign({}, list[i], {seq:i})); }
+  return out;
+}
 function makeRun(stage){
+  if (ORDERED.has(stage)) return makeOrdered(stage).map((q,i)=>{ const idx=shuffle(q.opts.map((_,j)=>j)); return Object.assign(q, {opts: idx.map(j=>q.opts[j]), ans: idx.indexOf(q.ans), gold: i>0 && Math.random()<GOLD_RATE}); });
   const qs=[]; const used=new Set();
   for (let i=0;i<N_Q;i++){
     let q;
@@ -677,7 +706,7 @@ function home(){
   <h2>ステージ</h2>
   ${STAGES.map(s=>{const b=bestOf(s.id); const op=isOpen(s); const nd=STAGES.find(x=>x.id===s.need);
     return `<button class="panel stage ${s.id==='mix'?'mix':''} ${op?'':'lock'}" ${op?`data-st="${s.id}"`:''}>
-     <div><div class="nm">${op?'':'🔒 '}${esc(s.nm)}${save.clear[s.id]?' <span class="clr">CLEAR</span>':''}</div><div class="ds">${op?esc(s.ds):`「${esc(nd.nm)}」で${CLEAR}問以上正解すると開く`}</div></div>
+     <div><div class="nm">${op?'':'🔒 '}${esc(s.nm)}${save.clear[s.id]?' <span class="clr">CLEAR</span>':''}</div><div class="ds">${op&&ORDERED.has(s.id)?`<span class="prg">${(save.pos&&save.pos[s.id])||0} / ${FIXED.filter(x=>x.stage===s.id).length} 問目まで</span> `:''}${op?esc(s.ds):`「${esc(nd.nm)}」で${CLEAR}問以上正解すると開く`}</div></div>
      ${op?`<div class="best">ベスト<b>${b!=null?b:'—'}</b></div>`:''}</button>`}).join("")}
   <div class="small muted" style="margin-top:14px">間違えた問題は出やすくなって、次に正解すると「克服」。たまに金色のボーナス問（点${GOLD_MULT}倍）が出る。記録はこの端末にだけ残る</div>
   <div class="small" style="margin-top:8px"><a href="../" style="color:var(--acc)">星図にもどる</a></div>`;
@@ -698,13 +727,15 @@ function showQ(){
   ${G.limit?'<div class="tbar" id="tb"><i></i></div>':'<div style="height:20px"></div>'}
   <div class="combo" id="cb">${G.combo>=2?G.combo+' COMBO ×'+mult(G.combo).toFixed(1):''}</div>
   <div class="qcard ${q.gold?'goldq':''}">
-    <div class="qk">${q.gold?`<span class="gb">★ ボーナス ×${GOLD_MULT}</span>`:''}${esc(q.kind)}</div>
+    <div class="qk">${q.gold?`<span class="gb">★ ボーナス ×${GOLD_MULT}</span>`:''}${q.review?'<span class="rvb">もう一回</span>':''}${esc(q.kind)}</div>
     ${q.text?`<div class="qt">${T(esc(q.text))}</div>`:''}
     ${q.math?`<div class="qm mx">${K(q.math)}</div>`:''}
   </div>
   <div class="opts" id="opts">${q.opts.map((o,j)=>`<button class="opt" data-j="${j}">${optHtml(o)}</button>`).join("")}</div>
+  <button class="idk" id="idk">わからない（解説を見る）</button>
   <div id="ex"></div>`;
   app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>answer(+b.dataset.j));
+  document.getElementById("idk").onclick=()=>answer(-2);
   document.getElementById("pz").onclick=pause;
   if (G.limit) tick();
 }
@@ -733,6 +764,7 @@ function answer(j){
   const q = G.qs[G.i];
   const btns = [...app.querySelectorAll(".opt")];
   save.total++;
+  if (q.seq!=null && !q.review) { save.pos = save.pos || {}; save.pos[G.stage] = (q.seq+1) % FIXED.filter(x=>x.stage===G.stage).length; }
   if (j===q.ans){
     G.combo++; G.maxCombo=Math.max(G.maxCombo,G.combo); G.correct++; save.correct++;
     const timeBonus = G.limit ? Math.round(100*Math.max(0,G.left)/G.limit) : 0;
@@ -759,12 +791,13 @@ function answer(j){
     btns[q.ans].classList.add("ok");
     if (j>=0) btns[j].classList.add("ng");
     btns.forEach((b,k)=>{ if(k!==q.ans && k!==j) b.classList.add("dimmed"); });
-    document.getElementById("opts").classList.add("shake");
+    if (j!==-2) document.getElementById("opts").classList.add("shake");
+    const ik=document.getElementById("idk"); if (ik) ik.remove();
     document.getElementById("cb").textContent = "";
-    if (navigator.vibrate) navigator.vibrate(80);
+    if (j!==-2 && navigator.vibrate) navigator.vibrate(80);
     persist();
     const ex = document.getElementById("ex");
-    ex.innerHTML = `<div class="panel exp"><div class="hd">${j<0?'時間切れ':'ざんねん'}　答えは ${typeof q.opts[q.ans]==='string'?K(q.opts[q.ans]):esc(q.opts[q.ans].t)}</div>
+    ex.innerHTML = `<div class="panel exp"><div class="hd">${j===-2?'ここで覚えよう':j<0?'時間切れ':'ざんねん'}　答えは ${typeof q.opts[q.ans]==='string'?K(q.opts[q.ans]):esc(q.opts[q.ans].t)}</div>
       ${q.exp.map(l=>`<div class="ln mx">${T(esc(l))}</div>`).join("")}
       ${q.tip?`<div class="tip">${T(esc(q.tip))}</div>`:''}</div>
       <button class="btn wide" id="nx"><span>${G.i+1<N_Q?'次へ':'結果を見る'}</span></button>`;
