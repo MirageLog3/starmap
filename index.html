@@ -752,7 +752,9 @@ function ablDiffText(before, after) {
 // ∇早押し（同じサイトの nabla/）の記録：localStorage "nabla-v1" の cat = { grad:{c,n,at}, … } → ベクトル解析の腕だめし
 function ablGames() {
   const g = {};
-  try { const s = JSON.parse(ls.get('nabla-v1') || 'null'); if (s && s.cat) { let c = 0, at = 0; for (const x of Object.values(s.cat)) { c += +x.c || 0; at = Math.max(at, +x.at || 0); } if (c) { g['m-vec'] = c; g['@m-vec'] = at; } } } catch (_) {}
+  // 分類 → 技能（電磁気の入口 em は電場とガウスの法則へ、ほかはベクトル解析へ）
+  const TO = { grad: 'm-vec', div: 'm-vec', rot: 'm-vec', lap: 'm-vec', shape: 'm-vec', famous: 'm-vec', em: 'e-field' };
+  try { const s = JSON.parse(ls.get('nabla-v1') || 'null'); if (s && s.cat) for (const [k, x] of Object.entries(s.cat)) { const id = TO[k]; if (!id) continue; g[id] = (g[id] || 0) + (+x.c || 0); g['@' + id] = Math.max(g['@' + id] || 0, +x.at || 0); } } catch (_) {}
   return g;
 }
 function ablCtx() {
