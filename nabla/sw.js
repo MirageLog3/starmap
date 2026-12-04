@@ -1,5 +1,5 @@
 // オフラインで遊べるように、ページ一式を端末に置いておく
-const CACHE = "nabla-v8";
+const CACHE = "nabla-v10";
 const FILES = [
   "./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png",
   "katex/katex.min.js", "katex/katex.min.css",

@@ -37,7 +37,8 @@ h2{font-size:17px;font-style:italic;font-weight:800;margin:22px 0 8px}
 .stage.mix{border-left-color:var(--acc)}
 .stage .nm{font-weight:800;font-size:16.5px}
 .stage .ds{font-size:12.5px;color:var(--muted)}
-.stage .best{margin-left:auto;text-align:right;font-size:12px;color:var(--muted);white-space:nowrap}
+.stage>div:first-child{flex:1;min-width:0}
+.stage .best{flex:none;width:64px;margin-left:auto;padding-right:6px;text-align:right;font-size:12px;color:var(--muted);white-space:nowrap}
 .stage .best b{display:block;font-size:17px;color:var(--ink);font-style:italic}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{border:1px solid var(--line);padding:8px 14px;min-height:40px;font-size:14px;color:var(--muted)}
@@ -101,6 +102,20 @@ h2{font-size:17px;font-style:italic;font-weight:800;margin:22px 0 8px}
 .up{color:var(--acc);font-size:12px}.dn{color:var(--red);font-size:12px}
 .gold{color:var(--gold)!important}
 .stage.lock{opacity:.5;cursor:default}
+.tower-card{border-left:4px solid var(--gold)}
+.tw-hd{display:flex;align-items:baseline;gap:8px}.tw-hd .nm{font-weight:800;font-size:16.5px}
+.tw-best{margin-left:auto;font-size:12px;color:var(--muted)}.tw-best b{font-size:17px;color:var(--gold);font-style:italic}
+.tower-card .ds{font-size:12.5px;color:var(--muted);margin-top:6px}
+.tw-strip{display:flex;gap:3px;margin:8px 0 2px}.tw-strip i{flex:1;height:9px;background:var(--panel2)}
+.tw-strip i.b{background:rgba(255,90,110,.35)}.tw-strip i.d{background:var(--dim)}.tw-strip i.r{background:rgba(255,209,102,.45)}.tw-strip i.c{background:var(--acc);box-shadow:0 0 8px var(--acc)}
+.hud .hp{margin-left:auto;font-size:20px;letter-spacing:3px;color:var(--red)}.hud .hp .lost{color:var(--dim)}
+.fdots{display:flex;align-items:center;gap:6px;margin:8px 0 6px}.fdots i{width:12px;height:12px;border:2px solid var(--acc);transform:skewX(-12deg)}.fdots i.on{background:var(--acc)}
+.boss{text-align:center;margin:6px 0}.boss .bi{font-size:52px;line-height:1.1;filter:drop-shadow(0 0 16px rgba(255,90,110,.6))}
+.boss .bi.hit{animation:hit .4s}@keyframes hit{0%{transform:translateX(0) scale(1)}20%{transform:translateX(-8px) scale(.9);filter:brightness(3)}60%{transform:translateX(6px)}100%{transform:none}}
+.bhp{height:10px;background:var(--panel2);margin-top:4px}.bhp i{display:block;height:100%;background:var(--red);transition:width .35s}
+.bossq{border-left:4px solid var(--red);padding-left:12px}
+.clearwrap{text-align:center;padding-top:40px}.clearwrap .row{justify-content:center}
+
 .clr{font-size:11px;font-style:italic;color:var(--acc);border:1px solid var(--acc);padding:0 5px;margin-left:4px;vertical-align:2px}
 .goldq{position:relative}
 .goldq::before{content:"";position:absolute;inset:0 -8px;border:2px solid var(--gold);box-shadow:0 0 18px rgba(255,209,102,.35),inset 0 0 18px rgba(255,209,102,.15);pointer-events:none}
@@ -621,7 +636,7 @@ async function gfolder(){
 async function pushDrive(){
   if (!dirtyDrive || (!lget("starmap-sid") && !lget("starmap-tok"))) return;
   dirtyDrive = false;
-  const data = JSON.stringify({app:"∇早押し", at:Date.now(), total:save.total, correct:save.correct, overcome:save.overcome, cat:save.cat, clear:save.clear, best:save.best, missing:Object.keys(save.miss), log:save.log}, null, 1);
+  const data = JSON.stringify({app:"∇早押し", at:Date.now(), total:save.total, correct:save.correct, overcome:save.overcome, cat:save.cat, clear:save.clear, best:save.best, missing:Object.keys(save.miss), log:save.log, tower:save.tower||null}, null, 1);
   try {
     let id = lget("nabla-drive-file");
     if (id) {
@@ -703,6 +718,8 @@ function home(){
   ${growHtml()}
   <h2>1問の制限時間</h2>
   <div class="seg" id="tm">${[6,10,15,0].map(s=>`<button data-s="${s}" class="${s===t?'on':''}">${s?s+'秒':'なし（じっくり）'}</button>`).join("")}</div>
+  <h2>ダンジョン</h2>
+  ${towerHome()}
   <h2>ステージ</h2>
   ${STAGES.map(s=>{const b=bestOf(s.id); const op=isOpen(s); const nd=STAGES.find(x=>x.id===s.need);
     return `<button class="panel stage ${s.id==='mix'?'mix':''} ${op?'':'lock'}" ${op?`data-st="${s.id}"`:''}>
@@ -712,6 +729,8 @@ function home(){
   <div class="small" style="margin-top:8px"><a href="../" style="color:var(--acc)">星図にもどる</a></div>`;
   app.querySelectorAll("#tm button").forEach(b=>b.onclick=()=>{ save.timer=+b.dataset.s; persist(); home(); });
   app.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>start(b.dataset.st));
+  document.getElementById("twgo").onclick=()=>startTower(towerSave().cp);
+  const t1=document.getElementById("tw1"); if (t1) t1.onclick=()=>startTower(1);
 }
 
 function start(stage){
@@ -761,6 +780,7 @@ function tick(){
 function answer(j){
   if (!G || G.locked || G.paused) return;
   G.locked = true; cancelAnimationFrame(raf);
+  if (G.tower) return towerAnswer(j);
   const q = G.qs[G.i];
   const btns = [...app.querySelectorAll(".opt")];
   save.total++;
@@ -813,12 +833,12 @@ function pause(){
   G.paused = true; cancelAnimationFrame(raf);
   const ov = document.createElement("div"); ov.className="pause"; ov.id="pov";
   ov.innerHTML = `<div style="font-size:22px;font-weight:800;font-style:italic">一時停止中</div>
-   <div class="small muted">${G.i+1} / ${N_Q} 問目・${G.score} 点</div>
+   <div class="small muted">${G.tower?G.floor+'階・♥'+G.hearts:(G.i+1)+' / '+N_Q+' 問目・'+G.score+' 点'}</div>
    <button class="btn" id="rs"><span>つづける</span></button>
    <button class="btn ghost" id="qt"><span>ここでやめる</span></button>`;
   document.body.appendChild(ov);
   document.getElementById("rs").onclick=()=>{ ov.remove(); G.paused=false; tick(); };
-  document.getElementById("qt").onclick=()=>{ ov.remove(); G.i = Math.max(G.i,0); result(true); };
+  document.getElementById("qt").onclick=()=>{ ov.remove(); if (G.tower) return towerEnd(false, true); G.i = Math.max(G.i,0); result(true); };
 }
 document.addEventListener("visibilitychange", ()=>{ if (document.hidden && G && !G.locked && G.limit) pause(); });
 
@@ -846,6 +866,185 @@ function result(quit){
   <div class="row"><button class="btn" id="ag"><span>もう一回</span></button><button class="btn ghost" id="hm"><span>ステージ選択</span></button></div>`;
   const stage=G.stage; G=null;
   document.getElementById("ag").onclick=()=>start(stage);
+  document.getElementById("hm").onclick=home;
+}
+
+/* ========== 電磁気の塔（ダンジョン） ========== */
+// 階＝単元（電磁気ゼロからの順）。5階ごとにボス（その区間のまとめ）。ミス3回で終わり、ボスを倒すと次の出発点になる
+const FLOORS = [
+  {nm:"電荷と力", ids:["sign","same"]},
+  {nm:"クーロンの法則", ids:["coul","coul2r","coul3q"]},
+  {nm:"電場", ids:["fdef","fdir","fdirn"]},
+  {nm:"電場の中の電荷", ids:["felec","lines","unit"]},
+  {nm:"電場の番人", boss:true, hp:5},
+  {nm:"電位", ids:["work","ed","vdir"]},
+  {nm:"コンデンサー", ids:["cap","capE"]},
+  {nm:"電流", ids:["cur","ohm"]},
+  {nm:"回路", ids:["series","power"]},
+  {nm:"回路の番人", boss:true, hp:5},
+  {nm:"磁場", ids:["compass","wire","wirer"]},
+  {nm:"磁場から受ける力", ids:["ibl","lor","lorw"]},
+  {nm:"磁場の中の円運動", ids:["circ","radius"]},
+  {nm:"電磁誘導", ids:["flux","induct","lenz"]},
+  {nm:"磁場の番人", boss:true, hp:5},
+  {nm:"高校とつなぐ", ids:["lgauss","lamp","lfar"]},
+  {nm:"マクスウェル方程式", ids:["em-gauss","em-divB","em-faraday","em-ampere","em-names"]},
+  {nm:"電場の形を読む", ids:["em-uniform","em-ball","em-point","em-static","em-pot"]},
+  {nm:"磁場の形を読む", ids:["em-wire","em-inside","em-poisson","em-vecpot","em-wave"]},
+  {nm:"マクスウェルの番人", boss:true, hp:6},
+];
+const TOP = FLOORS.length, HEARTS = 3;
+const qById = id => FIXED.find(q=>q.id===id || q.id==="z-"+id);
+FLOORS.forEach((f,i)=>{
+  if (!f.boss) f.qs = f.ids.map(qById).filter(Boolean);
+  else { let a=i-1; const pool=[]; while (a>=0 && !FLOORS[a].boss){ pool.unshift(...FLOORS[a].qs); a--; } f.pool = pool; }
+});
+const prepQ = q => { const idx = shuffle(q.opts.map((_,j)=>j)); return Object.assign({}, q, {opts: idx.map(j=>q.opts[j]), ans: idx.indexOf(q.ans)}); };
+const towerSave = () => (save.tower = save.tower || {best:0, cp:1, top:false, runs:0});
+// 成績の記録（ふつうのステージと同じ置き場へ）。克服したら true
+function rec(q, ok){
+  save.total++;
+  const sk = save.cat[catOf(q)] = save.cat[catOf(q)] || {c:0, n:0, at:0}; sk.n++; sk.at = Date.now();
+  let over = false;
+  if (ok) { save.correct++; sk.c++; if (save.miss[q.id]) { delete save.miss[q.id]; save.overcome++; over = true; } }
+  else save.miss[q.id] = Math.min((save.miss[q.id]||0) + 1, 3);
+  logAns(q, ok, over); persist();
+  return over;
+}
+function towerHome(){
+  const T_ = towerSave(); const cp = T_.cp;
+  return `<div class="panel tower-card">
+    <div class="tw-hd"><span class="nm">🗼 電磁気の塔</span>${T_.top?' <span class="clr">制覇</span>':''}<span class="tw-best">最高到達 <b>${T_.best||0}</b> / ${TOP}階</span></div>
+    ${towerStrip(cp, T_.best)}
+    <div class="ds">1階＝1単元。高校の電荷から登って、上はマクスウェル方程式。5階ごとにボス。ミス${HEARTS}回で終わり、倒したボスの次の階からまた登れる</div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="twgo"><span>${cp>1?cp+'階から登る':'1階から登る'}</span></button>${cp>1?'<button class="btn ghost" id="tw1"><span>1階から</span></button>':''}</div>
+  </div>`;
+}
+function towerStrip(cur, best){
+  return `<div class="tw-strip">${FLOORS.map((f,i)=>{const n=i+1; return `<i class="${f.boss?'b ':''}${n<cur?'d ':''}${n===cur?'c ':''}${n<=best&&n>=cur?'r':''}" title="${n}階 ${esc(f.nm)}"></i>`}).join("")}</div>`;
+}
+function startTower(floor){
+  cancelAnimationFrame(raf);
+  const T_ = towerSave(); T_.runs++; persist();
+  G = {tower:true, stage:"tower", start:floor, floor:floor-1, hearts:HEARTS, limit:save.timer*1000, left:0, paused:false, locked:false, wrong:[], over:0, correct:0, cleared:0, queue:[]};
+  enterFloor(floor);
+}
+function enterFloor(n){
+  G.floor = n; const f = FLOORS[n-1]; const T_ = towerSave();
+  if (n > (T_.best||0)) { T_.best = n; persist(); }
+  if (f.boss) { G.bossHp = f.hp; G.queue = []; }
+  else G.queue = shuffle(f.qs).map(prepQ);
+  G.done = 0;
+  towerQ();
+}
+function bossPick(){
+  const f = FLOORS[G.floor-1]; const lastId = G.cur && G.cur.id;
+  const pool = f.pool.filter(q=>q.id!==lastId);
+  return prepQ(weightedPick(pool, new Set()));
+}
+function towerQ(){
+  const f = FLOORS[G.floor-1];
+  const q = G.cur = f.boss ? bossPick() : G.queue[0];
+  G.locked=false; G.left=G.limit; G.last=performance.now();
+  const hearts = '<span class="hp">'+'♥'.repeat(G.hearts)+'<span class="lost">'+'♥'.repeat(HEARTS-G.hearts)+'</span></span>';
+  const prog = f.boss
+    ? `<div class="boss"><div class="bi" id="bi">👾</div><div class="small">${esc(f.nm)}　のこり ${G.bossHp}</div><div class="bhp"><i style="width:${100*G.bossHp/f.hp}%"></i></div></div>`
+    : `<div class="fdots">${f.qs.map((_,k)=>`<i class="${k<G.done?'on':''}"></i>`).join("")}<span class="small muted">　この階 ${G.done} / ${f.qs.length}</span></div>`;
+  app.innerHTML = `
+  <div class="hud"><span class="q">${G.floor}階　${esc(f.boss?'BOSS':f.nm)}</span><button class="pz" id="pz">一時停止</button>${hearts}</div>
+  ${towerStrip(G.floor, towerSave().best)}
+  ${G.limit?'<div class="tbar" id="tb"><i></i></div>':'<div style="height:8px"></div>'}
+  ${prog}
+  <div class="qcard ${f.boss?'bossq':''}">
+    <div class="qk">${q.again?'<span class="rvb">もう一回</span>':''}${esc(q.kind)}</div>
+    ${q.text?`<div class="qt">${T(esc(q.text))}</div>`:''}
+    ${q.math?`<div class="qm mx">${K(q.math)}</div>`:''}
+  </div>
+  <div class="opts" id="opts">${q.opts.map((o,j)=>`<button class="opt" data-j="${j}">${optHtml(o)}</button>`).join("")}</div>
+  <button class="idk" id="idk">わからない（解説を見る・ミスにしない）</button>
+  <div id="ex"></div>`;
+  app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>answer(+b.dataset.j));
+  document.getElementById("idk").onclick=()=>answer(-2);
+  document.getElementById("pz").onclick=pause;
+  if (G.limit) tick();
+}
+function towerAnswer(j){
+  const f = FLOORS[G.floor-1]; const q = G.cur;
+  const btns = [...app.querySelectorAll(".opt")];
+  if (j===q.ans){
+    G.correct++;
+    const over = rec(q, true); if (over) G.over++;
+    btns[j].classList.add("ok"); btns.forEach((b,k)=>{ if(k!==j) b.classList.add("dimmed"); });
+    if (f.boss){
+      G.bossHp--;
+      const bi = document.getElementById("bi"); if (bi){ bi.classList.remove("hit"); void bi.offsetWidth; bi.classList.add("hit"); }
+      const bar = app.querySelector(".bhp i"); if (bar) bar.style.width = (100*G.bossHp/f.hp)+"%";
+      flash("ヒット！", "gain");
+    } else { G.queue.shift(); G.done++; const d = app.querySelectorAll(".fdots i")[G.done-1]; if (d) d.classList.add("on"); }
+    if (over) flash("克服！", "over");
+    const cleared = f.boss ? G.bossHp<=0 : G.queue.length===0;
+    setTimeout(()=> cleared ? floorClear() : towerQ(), over ? 1000 : 650);
+  } else {
+    const idk = j===-2;
+    rec(q, false);
+    if (!idk) G.hearts--;
+    G.wrong.push({q, j});
+    if (!f.boss) { G.queue.shift(); G.queue.push(Object.assign({}, prepQ(qById(q.id)), {again:true})); }
+    btns[q.ans].classList.add("ok"); if (j>=0) btns[j].classList.add("ng");
+    btns.forEach((b,k)=>{ if(k!==q.ans && k!==j) b.classList.add("dimmed"); });
+    if (!idk) { document.getElementById("opts").classList.add("shake"); if (navigator.vibrate) navigator.vibrate(80); const hp=app.querySelector(".hp"); if (hp) hp.innerHTML='♥'.repeat(G.hearts)+'<span class="lost">'+'♥'.repeat(HEARTS-G.hearts)+'</span>'; }
+    const ik=document.getElementById("idk"); if (ik) ik.remove();
+    const dead = G.hearts<=0;
+    const ex = document.getElementById("ex");
+    ex.innerHTML = `<div class="panel exp"><div class="hd">${idk?'ここで覚えよう':j<0?'時間切れ　♥−1':'ざんねん　♥−1'}　答えは ${typeof q.opts[q.ans]==='string'?K(q.opts[q.ans]):esc(q.opts[q.ans].t)}</div>
+      ${q.exp.map(l=>`<div class="ln mx">${T(esc(l))}</div>`).join("")}
+      ${q.tip?`<div class="tip">${T(esc(q.tip))}</div>`:''}
+      ${!f.boss?'<div class="small muted" style="margin-top:6px">この問題はこの階の最後にもう一回出る</div>':''}</div>
+      <button class="btn wide" id="nx"><span>${dead?'結果を見る':'次へ'}</span></button>`;
+    document.getElementById("nx").onclick = ()=> dead ? towerEnd() : towerQ();
+    ex.scrollIntoView({behavior:"smooth", block:"end"});
+  }
+}
+function flash(text, cls){ const g=document.createElement("div"); g.className=cls; g.textContent=text; document.body.appendChild(g); setTimeout(()=>g.remove(), cls==="over"?1000:650); }
+function floorClear(){
+  const f = FLOORS[G.floor-1]; const T_ = towerSave();
+  G.cleared++;
+  let extra = "";
+  if (f.boss){
+    T_.cp = Math.min(G.floor+1, TOP);
+    if (G.hearts<HEARTS) { G.hearts++; extra = "♥ がひとつ戻った。"; }
+    extra += G.floor<TOP ? `次からは ${G.floor+1}階から登れる` : "";
+  }
+  if (G.floor>=TOP){ T_.top = true; T_.cp = TOP; persist(); return towerEnd(true); }
+  persist();
+  const nx = FLOORS[G.floor];
+  app.innerHTML = `<div class="clearwrap">
+    <div class="big">${G.floor}階</div><div class="new">${f.boss?esc(f.nm)+'を倒した！':'突破！'}</div>
+    ${extra?`<div class="small muted" style="margin-top:6px">${extra}</div>`:''}
+    ${towerStrip(G.floor+1, T_.best)}
+    <div class="panel" style="margin-top:12px"><div class="small muted">次は</div><div class="nm">${G.floor+1}階　${esc(nx.nm)}${nx.boss?'（ボス）':''}</div></div>
+    <div class="row"><button class="btn" id="up"><span>上へ</span></button><button class="btn ghost" id="qt"><span>ここでやめる</span></button></div></div>`;
+  document.getElementById("up").onclick=()=>enterFloor(G.floor+1);
+  document.getElementById("qt").onclick=()=>towerEnd(false, true);
+}
+function towerEnd(top, quit){
+  cancelAnimationFrame(raf);
+  const T_ = towerSave(); persist(); pushDrive();
+  const reached = G.floor;
+  const uniq = [...new Map(G.wrong.map(w=>[w.q.id,w])).values()];
+  app.innerHTML = `
+  <div class="small muted">電磁気の塔・${G.start}階から${quit||G.hearts>0?'':'・♥がなくなった'}</div>
+  <div class="big">${top?'塔を制覇！':reached+'階まで'}</div>
+  <div class="kv"><div>突破した階<b>${G.cleared}</b></div><div>正解<b>${G.correct}</b></div><div>最高到達<b>${T_.best}階</b></div>${G.over?`<div>克服<b class="gold">${G.over}</b></div>`:''}</div>
+  ${towerStrip(T_.cp, T_.best)}
+  <div class="small muted" style="margin-top:6px">次は ${T_.cp}階から登れる</div>
+  ${uniq.length?`<h2>つまずいた問題</h2>`+uniq.map(({q})=>`<div class="panel rv">
+     <div class="q">${T(esc(q.text||q.kind))}</div>${q.math?`<div class="mx">${K(q.math)}</div>`:''}
+     <div class="a mx" style="margin-top:6px">答え ${typeof q.opts[q.ans]==='string'?K(q.opts[q.ans]):esc(q.opts[q.ans].t)}</div></div>`).join(""):''}
+  ${(()=>{const t=sumDays(0,0);return `<div class="small muted" style="margin-top:10px">今日はここまで ${t.n} 問・正解 ${t.c}・克服 ${t.over}</div>`})()}
+  <div class="row"><button class="btn" id="ag"><span>${T_.cp}階から登る</span></button><button class="btn ghost" id="hm"><span>もどる</span></button></div>`;
+  G=null;
+  document.getElementById("ag").onclick=()=>startTower(T_.cp);
   document.getElementById("hm").onclick=home;
 }
 
