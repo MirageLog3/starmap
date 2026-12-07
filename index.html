@@ -310,7 +310,8 @@ async function pushDrive() {
     const b = 'starmap' + Date.now(), meta = { name: `スマホの進み具合_${Date.now()}.json`, parents: [folderId], mimeType: 'application/json' };
     const body = `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify({ at: P.at, w: P.w, s: P.s, g: P.g, t: P.t || {}, last: P.last })}\r\n--${b}--`;
     await api('upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body, keepalive: body.length < 60000 });
-  } catch (_) { dirty = true; }
+    window.SYNCERR = '';
+  } catch (e) { dirty = true; window.SYNCERR = (e && e.message) || String(e); }
 }
 function pushNow() { clearTimeout(saveT); pushDrive(); }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') pushNow(); });
@@ -389,7 +390,7 @@ function home() {
   view = { name: 'home' };
   const nv = nextVid(), L = D.lectures.find(x => x.name === nv.lecture) || { const: '' };
   const all = D.videos.length, sn = D.videos.filter(v => seen(v.key)).length;
-  let h = `<span class="lbl">GALAXY</span><h1>大学物理の星図</h1>${countHtml(D.videos)}<p class="st">PC の書き出し ${esc(new Date(D.at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }))}</p>
+  let h = `<span class="lbl">GALAXY</span><h1>大学物理の星図</h1>${countHtml(D.videos)}<p class="st">PC の書き出し ${esc(new Date(D.at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }))}${typeof SYNC === 'string' && SYNC ? `<br>${esc(SYNC)}` : ''}</p>
     <button class="panel next" data-open="${esc(nv.key)}"><div class="k">次に見る</div><div class="t">${esc(nv.lecture)} ${label(nv)}　${esc(nv.title)}</div>${starsHtml(vids(nv.lecture))}<div class="small muted" style="margin-top:6px">${esc(L.const)}</div></button>${ablCardHtml()}`;
   for (const r of D.regions) {
     const ls2 = D.lectures.filter(l => l.region === r.id); if (!ls2.length) continue;
@@ -873,6 +874,8 @@ function bootMsg(t, ng) { const b = document.getElementById('boot'); if (b) { b.
 function useData(d) { if (!d || !Array.isArray(d.videos)) return false; d.prog = d.prog || { w: {}, s: {} }; d.prog.w = d.prog.w || {}; d.prog.s = d.prog.s || {}; D = d; return true; }
 try { const p = JSON.parse(ls.get('starmap-phone-prog')); if (p && p.w) P = { pos: {}, g: {}, ...p }; } catch (_) {}
 try { if (useData(JSON.parse(ls.get('starmap-phone-data')))) home(); } catch (_) {}
+var SYNC = '', SYNCERR = '';   // ホームに出す Drive とのやり取りの様子
+const hm = () => new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
 // ほかのスマホ・iPad が置いた進み具合（PC がまだ取り込んでいない分）も読んで重ねる → PC を開かなくても端末どうしで伝わる
 const OTH = new Map();   // Drive のファイル id → 中身
 async function pullOthers() {
@@ -901,17 +904,20 @@ async function loadData() {
     const text = new TextDecoder().decode(await download(f.id)), nd = JSON.parse(text);
     let ch = false;
     if (!D || nd.at !== D.at) { ls.set('starmap-phone-data', text); ch = true; }
-    try { if (await pullOthers()) ch = true; } catch (_) {}
+    let oe = ''; try { if (await pullOthers()) ch = true; } catch (e) { oe = '（ほかの端末の分は読めなかった：' + (e.message || e) + '）'; }
+    SYNC = `Drive と合わせた ${hm()}${OTH.size ? `・ほかの端末の記録 ${OTH.size} 件` : ''}${oe}`;
     if (ch) { useData(JSON.parse(text)); mergeOthers(); if (view.name === 'vid' && curVid) { curVid = D.videos.find(v => v.key === curVid.key) || curVid; renderVideo(false); } else rerender(); }
-    if (dirty || Object.keys(P.w).length) { dirty = true; pushDrive(); }
-  } catch (e) { if (!D) bootMsg(e.login ? 'Google でログインすると、Drive から星図のデータを読む' : '読み込めなかった：' + (e.message || e), !e.login); }
+    if (dirty || Object.keys(P.w).length) { dirty = true; await pushDrive(); }
+    if (SYNCERR) SYNC += '・書き込めなかった：' + SYNCERR;
+    if (view.name === 'home') rerender();
+  } catch (e) { SYNC = (e.login ? 'Drive に届いていない：ログインが切れた（下のボタンから）' : 'Drive に届いていない：' + (e.message || e)) + ' ' + hm(); if (view.name === 'home') rerender(); if (!D) bootMsg(e.login ? 'Google でログインすると、Drive から星図のデータを読む' : '読み込めなかった：' + (e.message || e), !e.login); }
 }
 (async () => {
   await returned;
   // ログインから戻ってきたら、出かける前の画面に戻す
   let rv = null; try { rv = JSON.parse(lsx.get('starmap-resume')); } catch (_) {} lsx.del('starmap-resume');
   if (D && rv) try { if (rv.name === 'vid') openVideo(rv.key); else if (rv.name === 'lec') lecture(rv.lec); else if (rv.name === 'gate') gateView(rv.id); } catch (_) { home(); }
-  if (!(await ensureToken())) { showLogin(); if (!D) bootMsg('Google でログインすると、Drive から星図のデータを読む'); return; }
+  if (!(await ensureToken())) { showLogin(); SYNC = 'Drive に届いていない：ログインが切れた（下のボタンから）'; if (D && view.name === 'home') rerender(); if (!D) bootMsg('Google でログインすると、Drive から星図のデータを読む'); return; }
   if (!D) bootMsg('Drive から星図のデータを読んでいる…');
   loadData();
 })();
