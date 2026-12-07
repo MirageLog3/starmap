@@ -308,7 +308,7 @@ async function pushDrive() {
     if (!folderId) { const f = await findOne("name = '_スマホ' and mimeType = 'application/vnd.google-apps.folder'"); folderId = f && f.id; }
     if (!folderId) throw new Error('no folder');
     const b = 'starmap' + Date.now(), meta = { name: `スマホの進み具合_${Date.now()}.json`, parents: [folderId], mimeType: 'application/json' };
-    const body = `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify({ at: P.at, w: P.w, s: P.s, g: P.g, last: P.last })}\r\n--${b}--`;
+    const body = `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify({ at: P.at, w: P.w, s: P.s, g: P.g, t: P.t || {}, last: P.last })}\r\n--${b}--`;
     await api('upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body, keepalive: body.length < 60000 });
   } catch (_) { dirty = true; }
 }
@@ -873,12 +873,36 @@ function bootMsg(t, ng) { const b = document.getElementById('boot'); if (b) { b.
 function useData(d) { if (!d || !Array.isArray(d.videos)) return false; d.prog = d.prog || { w: {}, s: {} }; d.prog.w = d.prog.w || {}; d.prog.s = d.prog.s || {}; D = d; return true; }
 try { const p = JSON.parse(ls.get('starmap-phone-prog')); if (p && p.w) P = { pos: {}, g: {}, ...p }; } catch (_) {}
 try { if (useData(JSON.parse(ls.get('starmap-phone-data')))) home(); } catch (_) {}
+// ほかのスマホ・iPad が置いた進み具合（PC がまだ取り込んでいない分）も読んで重ねる → PC を開かなくても端末どうしで伝わる
+const OTH = new Map();   // Drive のファイル id → 中身
+async function pullOthers() {
+  if (!folderId) { const f = await findOne("name = '_スマホ' and mimeType = 'application/vnd.google-apps.folder'"); folderId = f && f.id; }
+  if (!folderId) return false;
+  const r = await api('drive/v3/files?' + new URLSearchParams({ q: `'${folderId}' in parents and name contains 'スマホの進み具合' and trashed = false`, orderBy: 'modifiedTime desc', pageSize: '30', fields: 'files(id)' }));
+  const fs = (await r.json()).files || [], ids = new Set(fs.map(f => f.id)); let ch = false;
+  for (const id of [...OTH.keys()]) if (!ids.has(id)) { OTH.delete(id); ch = true; } // PC が取り込んだ分は 星図データ.json に入っている
+  for (const f of fs) if (!OTH.has(f.id)) { try { OTH.set(f.id, JSON.parse(new TextDecoder().decode(await download(f.id)))); ch = true; } catch (_) {} }
+  return ch;
+}
+// 決まりは PC の取り込みと同じ：見た＝和、○が△に勝つ、区切りテストは at が大きい方
+function mergeOthers() {
+  if (!D) return; const pr = D.prog; pr.t = pr.t || {}; D.gprog = D.gprog || {};
+  for (const o of OTH.values()) {
+    for (const [k, x] of Object.entries(o.w || {})) if (x && !pr.w[k]) pr.w[k] = x;
+    for (const [k, g] of Object.entries(o.s || {})) { const m = pr.s[k] || (pr.s[k] = {}); for (const [i, r] of Object.entries(g || {})) if (r === 'o' || !m[i]) m[i] = r; }
+    for (const [k, x] of Object.entries(o.t || {})) if ((x || 0) > (pr.t[k] || 0)) pr.t[k] = x;
+    for (const [id, x] of Object.entries(o.g || {})) if (x && (x.at || 0) > ((D.gprog[id] || {}).at || 0)) D.gprog[id] = x;
+  }
+}
 async function loadData() {
   try {
     const f = await findOne("name = '星図データ.json'");
     if (!f) return bootMsg('Drive に 星図データ.json がまだない。PC の星図アプリ（v0.15 以降）を一度起動してね', true);
     const text = new TextDecoder().decode(await download(f.id)), nd = JSON.parse(text);
-    if (!D || nd.at !== D.at) { useData(nd); ls.set('starmap-phone-data', text); if (view.name === 'vid' && curVid) { curVid = D.videos.find(v => v.key === curVid.key) || curVid; renderVideo(false); } else rerender(); }
+    let ch = false;
+    if (!D || nd.at !== D.at) { ls.set('starmap-phone-data', text); ch = true; }
+    try { if (await pullOthers()) ch = true; } catch (_) {}
+    if (ch) { useData(JSON.parse(text)); mergeOthers(); if (view.name === 'vid' && curVid) { curVid = D.videos.find(v => v.key === curVid.key) || curVid; renderVideo(false); } else rerender(); }
     if (dirty || Object.keys(P.w).length) { dirty = true; pushDrive(); }
   } catch (e) { if (!D) bootMsg(e.login ? 'Google でログインすると、Drive から星図のデータを読む' : '読み込めなかった：' + (e.message || e), !e.login); }
 }
