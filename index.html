@@ -194,6 +194,8 @@ math{white-space:nowrap}math *{overflow-wrap:normal;word-break:normal}
 .vs-list .vrow.cur{background:rgba(63,210,255,.14);padding-left:10px;padding-right:10px}
 /* 穴：押すと中身が出る（PC と同じ） */
 .hole{display:inline-block;min-width:6em;min-height:1.5em;vertical-align:middle;border:1.5px solid var(--acc);background:rgba(63,210,255,.08);padding:0 6px;margin:0 2px;cursor:pointer}
+.vrest{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:12.5px;color:#ffd38a;letter-spacing:.05em}.vrest::before,.vrest::after{content:'';flex:1;border-top:1px dashed rgba(255,210,120,.45)}.vrest::before{flex:0 0 14px}.kai .vrest{padding-left:14px;padding-right:14px}
+.vresttxt{margin-top:10px;font-size:13.5px;color:#ffd38a}
 .hole .hv{visibility:hidden}.hole.open{border-style:dashed}.hole.open .hv{visibility:visible}
 .mhole{cursor:pointer;color:var(--acc)}.mhole .mhv{visibility:hidden}.mhole.open .mhv{visibility:visible;color:var(--ink,#fff)}
 .login{position:fixed;left:0;right:0;bottom:0;z-index:20;display:none;gap:12px;align-items:center;justify-content:space-between;background:var(--panel2);border-top:1px solid var(--line);padding:12px max(4vw,16px) calc(12px + env(safe-area-inset-bottom,0px))}
@@ -403,10 +405,11 @@ function lecture(name) {
   // 回ごとに畳む。開いておくのは、まだ見ていない動画がある最初の回（全部見たら最後の回）
   const nos = [...new Set(vl.map(v => v.no))], openNo = (vl.find(v => !seen(v.key)) || vl[vl.length - 1] || {}).no;
   h = h.replace(/<div class="panel" style="padding-block:4px">$/, '') + gatesHtml(name);
+  const RS = restFor(name, vl, null);
   for (const no of nos) {
     const l = vl.filter(v => v.no === no), sn = l.filter(v => seen(v.key)).length, done = sn === l.length;
     h += `<details class="kai ${done ? 'done' : ''}" ${no === openNo ? 'open' : ''}><summary><span class="kn">第${no}回</span>${starsHtml(l)}<span class="kc">${progTxt(l)}</span><span class="kb">${barHtml(l)}</span></summary>`;
-    for (const v of l) { const g = v.stops.filter((_, i) => grade(v.key, i) === 'o').length; h += `<button class="vrow" data-open="${esc(v.key)}"><span class="s ${solved(v) ? 'solved' : seen(v.key) ? 'on' : ''}"></span><span><div class="no">${label(v)}${v.stops.length ? `　<span class="q">止めて解く ${g}/${v.stops.length}</span>` : ''}</div><div class="tt">${esc(v.title)}</div></span>${v.sec ? `<span class="du">${durTxt(v)}</span>` : ''}</button>`; }
+    for (const v of l) { const g = v.stops.filter((_, i) => grade(v.key, i) === 'o').length; h += `<button class="vrow" data-open="${esc(v.key)}"><span class="s ${solved(v) ? 'solved' : seen(v.key) ? 'on' : ''}"></span><span><div class="no">${label(v)}${v.stops.length ? `　<span class="q">止めて解く ${g}/${v.stops.length}</span>` : ''}</div><div class="tt">${esc(v.title)}</div></span>${v.sec ? `<span class="du">${durTxt(v)}</span>` : ''}</button>${RS.plan.has(v.key) && v !== vl[vl.length - 1] ? REST_ROW : ''}`; }
     h += '</details>';
   }
   $app.innerHTML = h; bind(); scrollTo(0, 0);
@@ -433,21 +436,22 @@ async function openVideo(key) {
 function renderVideo(first) {
   const v = curVid, l = vids(v.lecture), i = l.indexOf(v), pv = l[i - 1], nx = l[i + 1];
   const L = D.lectures.find(x => x.name === v.lecture) || { const: v.lecture };
+  const RS = restFor(v.lecture, l, v), rtx = restText(restInfo(l, RS.plan, v, RS.pace, RS.w), v);
   const meta = `<div class="vno">${esc(v.lecture)}　${label(v)}<span class="muted" style="float:right;font-weight:400">${i + 1} / ${l.length}</span></div><div class="vt">${esc(v.title)}</div>
     <div class="acts">${seen(v.key) ? '<span class="seen">✦ 見た</span>' : '<button class="btn" data-seen><span>✓ 見た</span></button>'}
-      ${pv ? `<button class="pill" data-open="${esc(pv.key)}">← 前</button>` : ''}${nx ? `<button class="pill" data-open="${esc(nx.key)}">次 →</button>` : ''}</div>`;
+      ${pv ? `<button class="pill" data-open="${esc(pv.key)}">← 前</button>` : ''}${nx ? `<button class="pill" data-open="${esc(nx.key)}">次 →</button>` : ''}</div>${rtx ? `<div class="vresttxt">${rtx}</div>` : ''}`;
   // PC 版と同じく、右（狭い画面では下）に：止めて解く → この星座・この回の進み → この回の動画
   const kl = l.filter(x => x.no === v.no);
   const info = `<div id="stops">${stopsHtml(v)}</div>
     <div class="vside"><div class="vs-row"><span class="k">この星座</span>${progTxt(l, true)}${barHtml(l)}</div><div class="vs-row"><span class="k">第${v.no}回</span>${progTxt(kl, true)}${barHtml(kl)}</div>
-    <div class="vs-list">${kl.map(x => `<button class="vrow ${x === v ? 'cur' : ''}" ${x === v ? '' : `data-open="${esc(x.key)}"`}><span class="s ${solved(x) ? 'solved' : seen(x.key) ? 'on' : ''}"></span><span><div class="no">${label(x)}</div><div class="tt">${esc(x.title)}</div></span>${x.sec ? `<span class="du">${durTxt(x)}</span>` : ''}</button>`).join('')}</div></div>`;
+    <div class="vs-list">${kl.map(x => `<button class="vrow ${x === v ? 'cur' : ''}" ${x === v ? '' : `data-open="${esc(x.key)}"`}><span class="s ${solved(x) ? 'solved' : seen(x.key) ? 'on' : ''}"></span><span><div class="no">${label(x)}</div><div class="tt">${esc(x.title)}</div></span>${x.sec ? `<span class="du">${durTxt(x)}</span>` : ''}</button>${RS.plan.has(x.key) && x !== l[l.length - 1] ? REST_ROW : ''}`).join('')}</div></div>`;
   if (first) {
     $app.innerHTML = `<div class="player"><div class="top"><button class="back" data-lec="${esc(v.lecture)}">← ${esc(L.const)}</button></div><video playsinline controls preload="auto"></video><div class="st" id="vst"></div><div id="vmeta">${meta}</div></div><div id="info">${info}</div>`;
     const el = $app.querySelector('video'); let lastSave = 0;
     el.addEventListener('timeupdate', () => {
       if (!el.duration) return;
       if (Date.now() - lastSave > 10000) { P.pos[v.key] = Math.floor(el.currentTime); lastSave = Date.now(); ls.set('starmap-phone-prog', JSON.stringify(P)); }
-      if (el.currentTime / el.duration > 0.9 && !seen(v.key)) { P.w[v.key] = Date.now(); save(); renderVideo(false); }
+      if (el.currentTime / el.duration > 0.9 && !seen(v.key)) { const rh = restHit(v); P.w[v.key] = Date.now(); save(); renderVideo(false); if (rh) restToast(); }
     });
     el.addEventListener('pause', () => { P.pos[v.key] = Math.floor(el.currentTime); save(); });
   } else { $app.querySelector('#vmeta').innerHTML = meta; $app.querySelector('#info').innerHTML = info; }
@@ -503,7 +507,7 @@ function quiz(i, a, bt) {
     } else if (a === 'next') {
       st.fb = null; st.picked = []; st.built = [];
       if (st.step + 1 < q.steps.length) st.step++;
-      else { st.done = true; const ab0 = ablSnap(v); (P.t || (P.t = {}))[v.key] = Date.now(); setTimeout(() => ablNotify(ab0, v), 400); const g = P.s[v.key] || (P.s[v.key] = {}); const r = st.miss ? 'd' : 'o'; if (r === 'o' || !g[i]) g[i] = r; if (!seen(v.key) && solved(v)) P.w[v.key] = Date.now(); save(); }
+      else { st.done = true; const ab0 = ablSnap(v); (P.t || (P.t = {}))[v.key] = Date.now(); setTimeout(() => ablNotify(ab0, v), 400); const g = P.s[v.key] || (P.s[v.key] = {}); const r = st.miss ? 'd' : 'o'; if (r === 'o' || !g[i]) g[i] = r; if (!seen(v.key) && solved(v)) { const rh = restHit(v); P.w[v.key] = Date.now(); if (rh) restToast(); } save(); }
     }
   }
   const box = $app.querySelector(`.stop[data-i="${i}"]`), y = box.getBoundingClientRect().top;
@@ -590,7 +594,7 @@ function bind() {
   $app.querySelectorAll('[data-home]').forEach(b => b.onclick = home);
   $app.querySelectorAll('.hole, .mhole').forEach(h => h.onclick = () => h.classList.toggle('open'));
   $app.querySelectorAll('[data-gate]').forEach(b => b.onclick = () => gateView(b.dataset.gate));
-  $app.querySelectorAll('[data-seen]').forEach(b => b.onclick = () => { const ab0 = ablSnap(curVid); P.w[curVid.key] = Date.now(); save(); renderVideo(false); ablNotify(ab0, curVid); });
+  $app.querySelectorAll('[data-seen]').forEach(b => b.onclick = () => { const ab0 = ablSnap(curVid); if (restHit(curVid)) restToast(); P.w[curVid.key] = Date.now(); save(); renderVideo(false); ablNotify(ab0, curVid); });
   $app.querySelectorAll('[data-ablpage]').forEach(b => b.onclick = ablPage);
   $app.querySelectorAll('.stop [data-q]').forEach(b => b.onclick = () => quiz(+b.closest('.stop').dataset.i, b.dataset.q, b));
 }
@@ -798,6 +802,72 @@ function ablPage() {
   if (!ablPage.keep) scrollTo(0, 0);
 }
 /* ABL END */
+/* REST BEGIN */
+/* REST-CORE BEGIN（スマホ版にも同じものを入れる：scratchpad/phone_rest.py） */
+const REST_GOAL = 40 * 60000, REST_GAP = 25 * 60000;
+// ペース＝続けて「見た」にした動画の間隔 ÷ 動画の長さ（最近20個の中央値）。分からないうちは 2.5 倍
+function restPace(videos, w) {
+  const l = videos.filter(v => w(v.key) && v.sec).map(v => [+w(v.key), v.sec]).sort((a, b) => a[0] - b[0]), r = [];
+  for (let i = 1; i < l.length; i++) { const g = l[i][0] - l[i - 1][0]; if (g > 30000 && g < REST_GAP) r.push(g / 1000 / l[i][1]); }
+  const x = r.slice(-20).sort((a, b) => a - b);
+  return Math.min(6, Math.max(1.2, x.length >= 3 ? x[x.length >> 1] : 2.5));
+}
+const restEst = (v, pace) => (v.sec || 150) * 1000 * pace;
+// 数え始め（講義ごと）。なければ、または25分以上あいたら、いま開いた動画（から先のまだ見ていない最初の動画）から
+function restAnchor(store, lecture, list, w, t, now, from, pace) { // ペースは数え始めで固定（途中で休憩の位置が動かないように）
+  const last = Math.max(0, ...list.map(v => Math.max(+w(v.key) || 0, +t(v.key) || 0)));
+  let a = store[lecture];
+  if (!a || !a.pace || !list.some(v => v.key === a.key) || now - Math.max(a.at, last) > REST_GAP) {
+    const j = Math.max(0, list.indexOf(from)), nx = list.slice(j).find(v => !w(v.key)) || list.find(v => !w(v.key)) || list[j];
+    a = store[lecture] = { key: nx.key, at: now, pace };
+  }
+  return a;
+}
+// 休憩を入れる動画（その動画のあと）の key の集合
+function restPlan(list, a, pace, w) {
+  const out = new Set(); let i = list.findIndex(v => v.key === a.key), acc = 0;
+  if (i < 0) return out;
+  const cost = v => (w(v.key) && +w(v.key) < a.at) ? 0 : restEst(v, pace);
+  for (; i < list.length - 1; i++) {
+    const v = list[i], nx = list[i + 1], endKai = nx.no !== v.no;
+    acc += cost(v);
+    // 次の1本で回が終わり、少しの延長で収まるなら回の終わりまで
+    const nxEnds = !list[i + 2] || list[i + 2].no !== nx.no;
+    if (acc >= REST_GOAL && !endKai && nxEnds && acc + cost(nx) <= REST_GOAL * 1.25) continue;
+    if (acc >= REST_GOAL || (endKai && acc >= REST_GOAL * .75)) { out.add(v.key); acc = 0; }
+  }
+  return out;
+}
+// 動画 v から次の休憩ポイントまで：{ n 本, min 分, at 動画 }
+function restInfo(list, plan, v, pace, w) {
+  let n = 0, ms = 0;
+  for (let i = list.indexOf(v); i >= 0 && i < list.length; i++) {
+    const x = list[i]; if (!w(x.key)) { n++; ms += restEst(x, pace); }
+    if (plan.has(x.key)) return { n, min: Math.max(1, Math.round(ms / 60000)), at: x };
+  }
+  return null;
+}
+function restText(r, v) {
+  if (!r) return '';
+  if (r.at === v) return r.n ? '☕ この動画で休憩ポイント。終わったら5〜10分立って休もう' : '☕ ここが休憩ポイント。5〜10分立って休もう';
+  return `☕ 休憩ポイントまであと ${r.n} 本・約 ${r.min} 分`;
+}
+const REST_ROW = '<div class="vrest">☕ 休憩ポイント</div>';
+const REST_TOAST = '☕ 休憩ポイント！5〜10分立って休もう';
+/* REST-CORE END */
+
+// ---------- スマホ版のつなぎ ----------
+const restW = k => (D.prog.w[k] || P.w[k] || 0);
+let restStore = (() => { try { return JSON.parse(ls.get('starmap-rest') || '{}') || {}; } catch (_) { return {}; } })();
+function restFor(lecture, list, from) {
+  const T = (D && D.prog.t) || {}, t = P.t || {}, before = JSON.stringify(restStore[lecture] || null);
+  const a = restAnchor(restStore, lecture, list, restW, k => Math.max(T[k] || 0, t[k] || 0), Date.now(), from, restPace(D.videos, restW));
+  if (JSON.stringify(a) !== before) ls.set('starmap-rest', JSON.stringify(restStore));
+  return { pace: a.pace, plan: restPlan(list, a, a.pace, restW), w: restW };
+}
+const restHit = v => { try { return restFor(v.lecture, vids(v.lecture), v).plan.has(v.key); } catch (_) { return false; } };
+const restToast = () => setTimeout(() => ablToast(REST_TOAST), 2600);
+/* REST END */
 // ---------- 起動 ----------
 function bootMsg(t, ng) { const b = document.getElementById('boot'); if (b) { b.textContent = t; b.className = 'st' + (ng ? ' ng' : ''); } }
 function useData(d) { if (!d || !Array.isArray(d.videos)) return false; d.prog = d.prog || { w: {}, s: {} }; d.prog.w = d.prog.w || {}; d.prog.s = d.prog.s || {}; D = d; return true; }
