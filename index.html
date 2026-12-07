@@ -192,6 +192,9 @@ math{white-space:nowrap}math *{overflow-wrap:normal;word-break:normal}
 .vside{margin-top:26px;border-top:1px solid var(--line);padding-top:14px}
 .vs-row{font-size:13px;color:var(--muted);margin-bottom:10px}.vs-row .k{display:inline-block;min-width:5.5em;font-weight:700;color:var(--acc);letter-spacing:.1em;font-size:11.5px}
 .vs-list .vrow.cur{background:rgba(63,210,255,.14);padding-left:10px;padding-right:10px}
+/* 穴：押すと中身が出る（PC と同じ） */
+.hole{display:inline-block;min-width:6em;min-height:1.5em;vertical-align:middle;border:1.5px solid var(--acc);background:rgba(63,210,255,.08);padding:0 6px;margin:0 2px;cursor:pointer}
+.hole .hv{visibility:hidden}.hole.open{border-style:dashed}.hole.open .hv{visibility:visible}
 .login{position:fixed;left:0;right:0;bottom:0;z-index:20;display:none;gap:12px;align-items:center;justify-content:space-between;background:var(--panel2);border-top:1px solid var(--line);padding:12px max(4vw,16px) calc(12px + env(safe-area-inset-bottom,0px))}
 .login.on{display:flex}
 .login .btn{flex:none}
@@ -333,9 +336,9 @@ const KM = new Map();
 const km = (m, disp) => { const k = (disp ? 'D' : 'I') + m; if (KM.has(k)) return KM.get(k); if (window.katex) try { const h = katex.renderToString(m, { output: 'mathml', throwOnError: false, displayMode: disp }); KM.set(k, h); return h; } catch (_) {} return esc(disp ? `$$${m}$$` : `$${m}$`); };
 const holeInMath = a => `\\boxed{${a.split(/(\$[^$]*\$)/).map(x => x.startsWith('$') ? x.slice(1, -1) : (x.trim() ? `\\text{${x}}` : '')).join('') || '\\;'}}`;
 function tx(src) {
-  const keep = [], put = h => `\u0000${keep.push(h) - 1}\u0000`; let s = String(src || '');
+  const keep = [], put = h => `\u0000${keep.push(h) - 1}\u0000`; let s = String(src || '').replace(/\\setlength\s*\{[^{}]*\}\s*\{[^{}]*\}/g, '');
   s = s.replace(/\\\[([\s\S]*?)\\\]/g, (_, m) => put(`<div class="sm-d">${km(texCmd(m, 'hole', holeInMath), true)}</div>`));
-  s = texCmd(s, 'hole', a => put(`<u>${tx(a).replace(/^<p>|<\/p>$/g, '')}</u>`));
+  s = texCmd(s, 'hole', a => put(`<span class="hole"><span class="hv">${tx(a).replace(/^<p>|<\/p>$/g, '')}</span></span>`));
   s = s.replace(/\$([^$]+)\$/g, (_, m) => put(km(m, false)));
   s = texCmd(s, 'textbf', a => put(`<b>${tx(a).replace(/^<p>|<\/p>$/g, '')}</b>`));
   s = texCmd(s, 'text', a => a); s = texCmd(s, 'setlength', () => '').replace(/\{\\holeh\}\{[^}]*\}/g, '');
@@ -502,7 +505,7 @@ function quiz(i, a, bt) {
   }
   const box = $app.querySelector(`.stop[data-i="${i}"]`), y = box.getBoundingClientRect().top;
   if (a === 'next' && QS[id] && QS[id].done) renderVideo(false);
-  else { const t = document.createElement('div'); t.innerHTML = stopHtml(v, i); const nb = t.firstElementChild; box.replaceWith(nb); nb.querySelectorAll('[data-q]').forEach(b => b.onclick = () => quiz(i, b.dataset.q, b)); }
+  else { const t = document.createElement('div'); t.innerHTML = stopHtml(v, i); const nb = t.firstElementChild; box.replaceWith(nb); nb.querySelectorAll('[data-q]').forEach(b => b.onclick = () => quiz(i, b.dataset.q, b)); nb.querySelectorAll('.hole').forEach(h => h.onclick = () => h.classList.toggle('open')); }
   const nb = $app.querySelector(`.stop[data-i="${i}"]`); scrollBy(0, nb.getBoundingClientRect().top - y);
 }
 
@@ -582,6 +585,7 @@ function bind() {
   $app.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openVideo(b.dataset.open));
   $app.querySelectorAll('[data-lec]').forEach(b => b.onclick = () => lecture(b.dataset.lec));
   $app.querySelectorAll('[data-home]').forEach(b => b.onclick = home);
+  $app.querySelectorAll('.hole').forEach(h => h.onclick = () => h.classList.toggle('open'));
   $app.querySelectorAll('[data-gate]').forEach(b => b.onclick = () => gateView(b.dataset.gate));
   $app.querySelectorAll('[data-seen]').forEach(b => b.onclick = () => { const ab0 = ablSnap(curVid); P.w[curVid.key] = Date.now(); save(); renderVideo(false); ablNotify(ab0, curVid); });
   $app.querySelectorAll('[data-ablpage]').forEach(b => b.onclick = ablPage);
