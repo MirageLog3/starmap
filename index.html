@@ -810,7 +810,7 @@ function restPace(videos, w) {
   const l = videos.filter(v => w(v.key) && v.sec).map(v => [+w(v.key), v.sec]).sort((a, b) => a[0] - b[0]), r = [];
   for (let i = 1; i < l.length; i++) { const g = l[i][0] - l[i - 1][0]; if (g > 30000 && g < REST_GAP) r.push(g / 1000 / l[i][1]); }
   const x = r.slice(-20).sort((a, b) => a - b);
-  return Math.min(6, Math.max(1.2, x.length >= 3 ? x[x.length >> 1] : 2.5));
+  return Math.min(8, Math.max(1.2, x.length >= 3 ? x[x.length >> 1] : 2.5));
 }
 const restEst = (v, pace) => (v.sec || 150) * 1000 * pace;
 // 数え始め（講義ごと）。なければ、または25分以上あいたら、いま開いた動画（から先のまだ見ていない最初の動画）から
