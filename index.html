@@ -878,8 +878,8 @@ const OTH = new Map();   // Drive のファイル id → 中身
 async function pullOthers() {
   if (!folderId) { const f = await findOne("name = '_スマホ' and mimeType = 'application/vnd.google-apps.folder'"); folderId = f && f.id; }
   if (!folderId) return false;
-  const r = await api('drive/v3/files?' + new URLSearchParams({ q: `'${folderId}' in parents and name contains 'スマホの進み具合' and trashed = false`, orderBy: 'modifiedTime desc', pageSize: '30', fields: 'files(id)' }));
-  const fs = (await r.json()).files || [], ids = new Set(fs.map(f => f.id)); let ch = false;
+  const r = await api('drive/v3/files?' + new URLSearchParams({ q: `'${folderId}' in parents and trashed = false`, orderBy: 'modifiedTime desc', pageSize: '60', fields: 'files(id,name)' }));
+  const fs = ((await r.json()).files || []).filter(f => /^スマホの進み具合/.test(f.name)).slice(0, 30), ids = new Set(fs.map(f => f.id)); let ch = false;
   for (const id of [...OTH.keys()]) if (!ids.has(id)) { OTH.delete(id); ch = true; } // PC が取り込んだ分は 星図データ.json に入っている
   for (const f of fs) if (!OTH.has(f.id)) { try { OTH.set(f.id, JSON.parse(new TextDecoder().decode(await download(f.id)))); ch = true; } catch (_) {} }
   return ch;
