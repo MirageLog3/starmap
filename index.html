@@ -94,6 +94,9 @@ details{margin:6px 0}summary{color:var(--muted);font-size:14px;cursor:pointer;pa
 .gate.g-fail{border-left-color:var(--red)}.gate.g-fail .gs{color:var(--red)}
 .gate.g-part{border-left-color:rgba(63,210,255,.5)}
 .gate:disabled{opacity:.45}
+.dg-intro{border-left:3px solid #9fd0ff;font-size:14.5px;line-height:1.8}
+.dg-self{color:#9fd0ff;border-color:rgba(159,208,255,.5)}
+.dg-memo{display:block;width:100%;margin-top:8px;background:rgba(0,0,0,.25);color:var(--ink);border:1px solid var(--line);padding:8px;font:inherit;font-size:14px;line-height:1.6;resize:vertical}
 .kai{background:var(--panel);margin-bottom:8px;border-left:3px solid var(--line)}
 .kai.done{border-left-color:var(--acc)}
 .kai summary{display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:48px;list-style:none;color:var(--ink)}
@@ -395,7 +398,7 @@ function home() {
   const nv = nextVid(), L = D.lectures.find(x => x.name === nv.lecture) || { const: '' };
   const all = D.videos.length, sn = D.videos.filter(v => seen(v.key)).length;
   let h = `<span class="lbl">GALAXY</span><h1>大学物理の星図</h1>${countHtml(D.videos)}<p class="st">PC の書き出し ${esc(new Date(D.at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }))}${typeof SYNC === 'string' && SYNC ? `<br>${esc(SYNC)}` : ''}</p>
-    <button class="panel next" data-open="${esc(nv.key)}"><div class="k">次に見る</div><div class="t">${esc(nv.lecture)} ${label(nv)}　${esc(nv.title)}</div>${starsHtml(vids(nv.lecture))}<div class="small muted" style="margin-top:6px">${esc(L.const)}</div></button>${ablCardHtml()}`;
+    <button class="panel next" data-open="${esc(nv.key)}"><div class="k">次に見る</div><div class="t">${esc(nv.lecture)} ${label(nv)}　${esc(nv.title)}</div>${starsHtml(vids(nv.lecture))}<div class="small muted" style="margin-top:6px">${esc(L.const)}</div></button>${ablCardHtml()}${diagCardsHtml()}`;
   for (const r of D.regions) {
     const ls2 = D.lectures.filter(l => l.region === r.id); if (!ls2.length) continue;
     h += `<h2>${esc(r.name)}</h2>`;
@@ -591,6 +594,128 @@ function gResult(g, head) {
   $app.querySelector('[data-g="redo"]').onclick = () => { P.g[g.id] = { a: {}, at: Date.now() }; save(); gS = null; gateView(g.id); };
 }
 
+// ---------- 診断（PC 版と同じ問題・同じ記録。✎ は正解のない問い。答えとメモは Drive の 授業資料\_診断\ に書き出す） ----------
+const DS_MK = { o: '○', d: '△', x: '×', s: '✎' };
+const dsAll = () => (D && D.diags) || [];
+const dsItems = d => d.topics.flatMap(t => t.items.map(it => ({ t, it })));
+function dsRec(id) { const c = [P.g[id], D && D.gprog && D.gprog[id], D && D.dprog && D.dprog[id]].filter(Boolean); return c.sort((a, b) => (b.at || 0) - (a.at || 0))[0] || { a: {}, at: 0 }; }
+function dsMine(id) { const r = dsRec(id); if (P.g[id] !== r) P.g[id] = { a: { ...r.a }, p: { ...(r.p || {}) }, c: { ...(r.c || {}) }, at: Date.now() }; const m = P.g[id]; m.p = m.p || {}; m.c = m.c || {}; return m; }
+const dsDone = d => dsItems(d).filter(({ it }) => dsRec(d.id).a[it.id]).length;
+function dsTopic(d, t) {
+  const a = dsRec(d.id).a, n = t.items.filter(it => a[it.id]).length, ks = t.items.filter(it => !it.self);
+  const sc = ks.length ? ks.reduce((s, it) => s + (a[it.id] === 'o' ? 1 : a[it.id] === 'd' ? .5 : 0), 0) / ks.length : 0;
+  const state = n < t.items.length ? (n ? 'part' : 'none') : !ks.length ? 'self' : sc >= .99 ? 'clear' : sc >= .66 ? 'ok' : 'weak';
+  return { n, total: t.items.length, state, label: { part: `途中 ${n}/${t.items.length}`, none: 'まだ', self: '✎ 答えた', clear: '✦ 習得', ok: '○ だいたいOK', weak: '☆ これから学ぶ星' }[state] };
+}
+// ホームに出す：解いている途中か、7日以内に解き終えた診断
+function diagCardsHtml() {
+  const ds = dsAll().filter(d => dsItems(d).length && (dsDone(d) < dsItems(d).length || Date.now() - (dsRec(d.id).at || 0) < 7 * 864e5));
+  if (!ds.length) return '';
+  return `<h2><span class="lbl c">診断</span></h2>` + ds.map(d => { const n = dsDone(d), all = dsItems(d).length;
+    return `<button class="panel gate ${n >= all ? 'g-pass' : n ? 'g-part' : ''}" data-diag="${esc(d.id)}"><div class="row"><b>${esc(d.name)}</b><span class="gs">${n >= all ? '結果を見る' : n ? `続きから ${n}/${all}` : `始める・${all} 問`}</span></div><div class="small muted">${d.topics.length} トピック・途中でやめても続きから</div></button>`; }).join('');
+}
+let dS = null; // { id, iid, st, verdict, why }
+function diagView(id, opts = {}) {
+  const d = dsAll().find(x => x.id === id); if (!d) return home();
+  view = { name: 'diag', id };
+  const rec = dsRec(id), all = dsItems(d), done = dsDone(d);
+  let cur = opts.item ? all.find(x => x.it.id === opts.item) : dS && dS.id === id ? all.find(x => x.it.id === dS.iid) : null;
+  if (!cur && !opts.result) cur = all.find(x => !rec.a[x.it.id]);
+  const head = `<div class="top"><button class="back" data-home>← 星図</button></div><h1 style="font-size:24px">${esc(d.name)}</h1><p class="st">${done} / ${all.length} 問</p>`;
+  if (!cur) return diagResult(d, head);
+  if (!dS || dS.id !== id || dS.iid !== cur.it.id) dS = { id, iid: cur.it.id, st: qsNew({ steps: gSteps(cur.it) }), verdict: null };
+  const { t, it } = cur, steps = gSteps(it), multi = steps.length > 1, st = dS.st, ti = d.topics.indexOf(t), qi = t.items.indexOf(it);
+  let body;
+  if (dS.verdict) {
+    const v = dS.verdict, okc = steps[steps.length - 1].choices.find(c => c.ok);
+    const nxt = qi + 1 < t.items.length ? '次の問題へ →' : ti + 1 < d.topics.length ? `「${esc(d.topics[ti + 1].name)}」へ →` : '結果を見る →';
+    body = `<div class="fb ${v === 'o' ? 'ok' : 'ng'}"><b>${v === 'o' ? '正解！' : v === 'd' ? '最後まで解けた（△）' : v === 'x' ? 'わからない' : '不正解'}</b>
+      ${(v === 'x' || v === 'w') ? (multi ? `<div class="prev">${steps.map((x, j) => `<div>${j + 1}. ${txi(x.ask)} → <b>${stepAns(x)}</b></div>`).join('')}</div>` : `<div>正解：${txi(okc ? okc.t : '')}</div>${okc && okc.why ? `<div class="small">${tx(okc.why)}</div>` : ''}`) : ''}
+      ${dS.why ? `<div class="small">${tx(dS.why)}</div>` : ''}</div>
+      <div class="acts"><button class="btn" data-dg="next"><span>${nxt}</span></button><button class="pill" data-dg="quit">ここでやめる</button></div>`;
+  } else if (it.self) {
+    body = steps[0].choices.map((c, j) => `<button class="choice" data-dg="self" data-c="${j}">${txi(c.t)}</button>`).join('') + `<p class="small muted">ぴったりのものが無ければ近いものを。言い足りないことは、結果の画面のメモ欄に書ける。</p><div class="acts"><button class="pill" data-dg="quit">ここでやめる</button></div>`;
+  } else if (multi) {
+    body = `<div class="sq">${stepHtml(st, { steps })}</div><div class="acts"><button class="pill" data-dg="idk">わからない</button><button class="pill" data-dg="quit">ここでやめる</button></div>`;
+  } else {
+    body = st.orders[0].map(j => `<button class="choice" data-dg="pick" data-c="${j}">${txi(steps[0].choices[j].t)}</button>`).join('') + `<div class="acts"><button class="pill" data-dg="idk">わからない</button><button class="pill" data-dg="quit">ここでやめる</button></div>`;
+  }
+  $app.innerHTML = head + (d.intro && done === 0 ? `<div class="panel dg-intro">${tx(d.intro)}</div>` : '') +
+    `<div class="panel stop"><div class="stop-h"><b>${ti + 1}. ${esc(t.name)}</b>${it.self ? '<span class="tag dg-self">✎ 正解のない問い</span>' : ''}<span class="res">${qi + 1} / ${t.items.length}</span></div><div class="tx">${tx(it.q || '')}</div>${body}</div>`;
+  bind(); scrollTo(0, 0);
+  const finish = (v, j) => { const m = dsMine(id); m.a[it.id] = v === 'w' ? 'x' : v; if (j != null) m.p[it.id] = j; m.at = Date.now(); save(); };
+  $app.querySelectorAll('[data-dg]').forEach(b => b.onclick = () => {
+    const a = b.dataset.dg;
+    if (a === 'quit') { dS = null; pushNow(); return home(); }
+    if (a === 'next') { dS = null; return diagView(id); }
+    if (a === 'self') { finish('s', +b.dataset.c); dS = null; return diagView(id); }
+    if (a === 'idk') { dS.verdict = 'x'; finish('x', -1); return diagView(id); }
+    if (a === 'pick') { const j = +b.dataset.c, c = steps[0].choices[j]; dS.verdict = c.ok ? 'o' : 'w'; dS.why = (c.ok ? '' : `${c.t}　→　`) + (c.why || ''); finish(dS.verdict, j); return diagView(id); }
+  });
+  if (multi && !dS.verdict && !it.self) $app.querySelectorAll('.sq [data-q]').forEach(b => b.onclick = () => {
+    const a = b.dataset.q, s = steps[st.step];
+    if (a === 'pick') { const c = s.choices[+b.dataset.c]; st.picked.push(+b.dataset.c); if (!c.ok) st.miss = true; st.fb = { ok: !!c.ok, text: c.why || '' }; }
+    else if (a === 'next') { st.fb = null; st.picked = []; st.built = []; if (st.step + 1 < steps.length) st.step++; else { dS.verdict = st.miss ? 'd' : 'o'; finish(dS.verdict); } }
+    diagView(id);
+  });
+}
+const dsChoice = (it, j) => j === -1 ? 'わからない' : j == null ? null : (gSteps(it)[0].choices[j] || {}).t || null;
+function diagResult(d, head) {
+  view = { name: 'diag', id: d.id };
+  const rec = dsRec(d.id), a = rec.a, all = dsItems(d).length, done = dsDone(d);
+  let h = head + (done >= all && d.after ? `<div class="panel dg-intro">${tx(d.after)}</div>` : done < all ? `<div class="panel"><b>あと ${all - done} 問。</b></div>` : '') + `<p class="small muted" id="dsSaved"></p>`;
+  for (const [ti, t] of d.topics.entries()) {
+    const s = dsTopic(d, t);
+    h += `<h2>${ti + 1}. ${esc(t.name)}　<span class="muted small">${s.label}</span></h2>`;
+    h += t.items.map((it, k) => {
+      const r = a[it.id], steps = gSteps(it), multi = steps.length > 1, mine = multi ? null : dsChoice(it, (rec.p || {})[it.id]);
+      const ans = it.self ? '' : multi ? steps.map(stepAns).join(' → ') : txi((steps[0].choices.find(c => c.ok) || {}).t || '');
+      const v = it.video && D.videos.find(x => x.key === it.video);
+      return `<div class="panel stop ${r === 'o' ? 'g-o' : r === 'd' ? 'g-d' : ''}"><div class="stop-h"><b>${DS_MK[r] || '・'} 問${k + 1}</b>${it.self ? '<span class="tag dg-self">✎ 正解のない問い</span>' : ''}</div><div class="tx">${tx(it.q || '')}</div>
+        <div class="small muted">${r ? `選んだ答え：${mine != null ? txi(mine) : multi ? (r === 'o' ? '全部1回目で正解' : r === 'd' ? '途中で間違えた' : 'わからない') : '（記録なし）'}` : 'まだ'}${ans ? `　／　正解：${ans}` : ''}</div>
+        ${r && r !== 'o' && r !== 's' && v ? `<div class="acts"><button class="pill" data-open="${esc(v.key)}">▶ 動画で見直す（${esc(label(v))}）</button></div>` : ''}
+        <textarea class="dg-memo" data-cm="${esc(it.id)}" rows="2" placeholder="${it.self ? '言い足りないこと・具体的に思い出した場面など' : 'どう考えたか・迷ったところ'}">${esc((rec.c || {})[it.id] || '')}</textarea></div>`;
+    }).join('');
+  }
+  if (done < all) h += `<div class="acts"><button class="btn" data-dg="cont"><span>続きを解く</span></button></div>`;
+  $app.innerHTML = h; bind(); scrollTo(0, 0);
+  const c = $app.querySelector('[data-dg="cont"]'); if (c) c.onclick = () => { dS = null; diagView(d.id); };
+  let tm = null;
+  $app.querySelectorAll('textarea[data-cm]').forEach(ta => ta.oninput = () => {
+    const m = dsMine(d.id); if (ta.value.trim()) m.c[ta.dataset.cm] = ta.value; else delete m.c[ta.dataset.cm]; m.at = Date.now(); save();
+    clearTimeout(tm); tm = setTimeout(() => { pushNow(); dsWriteNotes(d); }, 1500);
+  });
+  pushNow(); dsWriteNotes(d);
+}
+function dsNotesMd(d) {
+  const rec = dsRec(d.id), L = [`# ${d.name}：答えとメモ`, '', `書き出し（スマホ）：${new Date().toLocaleString('ja-JP')}　（○ 正解・△ 途中で間違えた・× 不正解かわからない・✎ 正解のない問いに答えた）`, ''];
+  for (const t of d.topics) {
+    L.push(`## ${t.name}（${dsTopic(d, t).label}）`, '');
+    t.items.forEach((it, k) => {
+      const r = rec.a[it.id], steps = gSteps(it), multi = steps.length > 1;
+      L.push(`### 問${k + 1}［${it.id}］ ${DS_MK[r] || 'まだ'}`, `- 問題：${it.q || ''}`);
+      if (!multi) L.push(`- 選んだ答え：${r ? (dsChoice(it, (rec.p || {})[it.id]) ?? '（記録なし）') : '（まだ解いていない）'}`);
+      if (it.self) L.push(`- 選択肢：${steps[0].choices.map(c => c.t).join(' ／ ')}`, '- 正解：（正解のない問い）');
+      else L.push(`- 正解：${multi ? steps.map(x => (x.choices.find(c => c.ok) || {}).t).join(' → ') : (steps[0].choices.find(c => c.ok) || {}).t}`);
+      L.push(`- メモ：${((rec.c || {})[it.id] || '（なし）').replace(/\n/g, '\n  ')}`, '');
+    });
+  }
+  return L.join('\n');
+}
+let dsFolder = null;
+async function dsWriteNotes(d) {
+  const el = () => document.getElementById('dsSaved');
+  try {
+    if (!dsFolder) { const f = await findOne("name = '_診断' and mimeType = 'application/vnd.google-apps.folder'"); dsFolder = f && f.id; }
+    if (!dsFolder) throw new Error('_診断 フォルダが見つからない');
+    const name = `${d.id}_回答メモ.md`, f = await findOne(`name = '${qstr(name)}' and '${dsFolder}' in parents`), md = dsNotesMd(d);
+    if (f) await api('upload/drive/v3/files/' + encodeURIComponent(f.id) + '?uploadType=media', { method: 'PATCH', headers: { 'Content-Type': 'text/markdown; charset=UTF-8' }, body: md });
+    else { const b = 'starmapd' + Date.now(), meta = { name, parents: [dsFolder], mimeType: 'text/markdown' };
+      await api('upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body: `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: text/markdown; charset=UTF-8\r\n\r\n${md}\r\n--${b}--` }); }
+    if (el()) el().textContent = `答えとメモを Drive に保存した（${hm()}）　授業資料\\_診断\\${name}`;
+  } catch (e) { if (el()) el().textContent = '保存できなかった：' + ((e && e.message) || e); }
+}
+
 // ---------- 押したとき ----------
 function bind() {
   $app.classList.toggle('vpage', view.name === 'vid');
@@ -599,11 +724,12 @@ function bind() {
   $app.querySelectorAll('[data-home]').forEach(b => b.onclick = home);
   $app.querySelectorAll('.hole, .mhole').forEach(h => h.onclick = () => h.classList.toggle('open'));
   $app.querySelectorAll('[data-gate]').forEach(b => b.onclick = () => gateView(b.dataset.gate));
+  $app.querySelectorAll('[data-diag]').forEach(b => b.onclick = () => { dS = null; diagView(b.dataset.diag); });
   $app.querySelectorAll('[data-seen]').forEach(b => b.onclick = () => { const ab0 = ablSnap(curVid); if (restHit(curVid)) restToast(); P.w[curVid.key] = Date.now(); save(); renderVideo(false); ablNotify(ab0, curVid); });
   $app.querySelectorAll('[data-ablpage]').forEach(b => b.onclick = ablPage);
   $app.querySelectorAll('.stop [data-q]').forEach(b => b.onclick = () => quiz(+b.closest('.stop').dataset.i, b.dataset.q, b));
 }
-function rerender() { if (view.name === 'home') home(); else if (view.name === 'lec') lecture(view.lec); else if (view.name === 'gate') gateView(view.id); else if (view.name === 'abl') ablPage(); else if (curVid) renderVideo(false); }
+function rerender() { if (view.name === 'home') home(); else if (view.name === 'lec') lecture(view.lec); else if (view.name === 'gate') gateView(view.id); else if (view.name === 'diag') { if (!document.activeElement || document.activeElement.tagName !== 'TEXTAREA') diagView(view.id); } else if (view.name === 'abl') ablPage(); else if (curVid) renderVideo(false); }
 
 /* ABL BEGIN */
 // 能力値の技能（2026-12-03 決定：星域＋細かい技能の2段）
@@ -932,7 +1058,7 @@ async function loadData() {
   await returned;
   // ログインから戻ってきたら、出かける前の画面に戻す
   let rv = null; try { rv = JSON.parse(lsx.get('starmap-resume')); } catch (_) {} lsx.del('starmap-resume');
-  if (D && rv) try { if (rv.name === 'vid') openVideo(rv.key); else if (rv.name === 'lec') lecture(rv.lec); else if (rv.name === 'gate') gateView(rv.id); } catch (_) { home(); }
+  if (D && rv) try { if (rv.name === 'vid') openVideo(rv.key); else if (rv.name === 'lec') lecture(rv.lec); else if (rv.name === 'gate') gateView(rv.id); else if (rv.name === 'diag') diagView(rv.id); } catch (_) { home(); }
   if (!(await ensureToken())) { showLogin(); SYNC = 'Drive に届いていない：ログインが切れた（下のボタンから）'; if (D && view.name === 'home') rerender(); if (!D) bootMsg('Google でログインすると、Drive から星図のデータを読む'); return; }
   if (!D) bootMsg('Drive から星図のデータを読んでいる…');
   loadData();
