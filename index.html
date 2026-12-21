@@ -94,6 +94,13 @@ details{margin:6px 0}summary{color:var(--muted);font-size:14px;cursor:pointer;pa
 .gate.g-fail{border-left-color:var(--red)}.gate.g-fail .gs{color:var(--red)}
 .gate.g-part{border-left-color:rgba(63,210,255,.5)}
 .gate:disabled{opacity:.45}
+.why{font-size:13.5px;line-height:1.6;margin:2px 0 6px}.why p{margin:0 0 4px}
+.leg{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;padding:10px 12px;margin:6px 0;border-left:4px solid var(--line)}
+.leg .mk{width:1.4em;color:var(--muted)}.leg .nm{flex:1;font-weight:700}.leg .ct{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.leg.cur{border-left-color:var(--acc)}.leg.cur .mk{color:var(--acc)}.leg.done{border-left-color:rgba(63,210,255,.5)}.leg.done .mk{color:var(--acc)}
+.goalbox{border-left:4px solid var(--acc)}.goalbox .src{font-size:12px;color:var(--muted);margin-bottom:4px}
+.rwhy{margin:8px 0;padding:8px 12px}.rwhy summary{font-size:13.5px}.rwhy .why{margin-top:6px}
+.rlinks a{display:inline-block;margin:4px 8px 4px 0;color:var(--acc)}
 .dg-intro{border-left:3px solid #9fd0ff;font-size:14.5px;line-height:1.8}
 .dg-self{color:#9fd0ff;border-color:rgba(159,208,255,.5)}
 .dg-memo{display:block;width:100%;margin-top:8px;background:rgba(0,0,0,.25);color:var(--ink);border:1px solid var(--line);padding:8px;font:inherit;font-size:14px;line-height:1.6;resize:vertical}
@@ -282,13 +289,17 @@ async function api(path, opt = {}, again = true) {
   return r;
 }
 let D = null;            // PC が書き出した 星図データ.json
-let P = { w: {}, s: {}, pos: {}, g: {}, last: null, at: 0 };   // このスマホで進めた分
+let P = { w: {}, u: {}, s: {}, pos: {}, g: {}, last: null, at: 0 };   // このスマホで進めた分
 let view = { name: 'home' }, curVid = null, curUrl = null;
 const QS = {};           // 解いている途中
 const ls = { get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} } };
 
 // ---------- 進み具合（PC＋スマホ） ----------
-const seen = k => !!((D && D.prog.w[k]) || P.w[k]);
+// 見た／取り消した時刻のうち新しい方で決める（PC やほかの端末で取り消した分も同期で戻らないように）
+const wAt = k => Math.max(+((D && D.prog.w[k]) || 0), +(P.w[k] || 0));
+const uAt = k => Math.max(+((D && D.prog.u && D.prog.u[k]) || 0), +((P.u || {})[k] || 0));
+const seen = k => wAt(k) > uAt(k);
+function markSeen(k, on = true) { P.u = P.u || {}; if (on) { P.w[k] = Date.now(); delete P.u[k]; } else { P.u[k] = Date.now(); delete P.w[k]; } }
 const grade = (k, i) => { const a = D && D.prog.s[k] && D.prog.s[k][i], b = P.s[k] && P.s[k][i]; return a === 'o' || b === 'o' ? 'o' : a || b || null; };
 // 本数と分（見た分は、見終わった動画の長さを足す）
 const minOf = l => Math.round(l.reduce((t, v) => t + (v.sec || 0), 0) / 60);
@@ -311,7 +322,7 @@ async function pushDrive() {
     if (!folderId) { const f = await findOne("name = '_スマホ' and mimeType = 'application/vnd.google-apps.folder'"); folderId = f && f.id; }
     if (!folderId) throw new Error('no folder');
     const b = 'starmap' + Date.now(), meta = { name: `スマホの進み具合_${Date.now()}.json`, parents: [folderId], mimeType: 'application/json' };
-    const body = `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify({ at: P.at, w: P.w, s: P.s, g: P.g, t: P.t || {}, last: P.last })}\r\n--${b}--`;
+    const body = `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify({ at: P.at, w: P.w, u: P.u || {}, s: P.s, g: P.g, t: P.t || {}, last: P.last })}\r\n--${b}--`;
     const up = await (await api('upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body, keepalive: body.length < 60000 })).json();
     // この端末が前に置いた分は、新しいのに全部入っているのでゴミ箱へ（フォルダにたまり続けないように）
     let mine = []; try { mine = JSON.parse(ls.get('starmap-phone-myfiles') || '[]'); } catch (_) {}
@@ -398,7 +409,7 @@ function home() {
   const nv = nextVid(), L = D.lectures.find(x => x.name === nv.lecture) || { const: '' };
   const all = D.videos.length, sn = D.videos.filter(v => seen(v.key)).length;
   let h = `<span class="lbl">GALAXY</span><h1>大学物理の星図</h1>${countHtml(D.videos)}<p class="st">PC の書き出し ${esc(new Date(D.at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }))}${typeof SYNC === 'string' && SYNC ? `<br>${esc(SYNC)}` : ''}</p>
-    <button class="panel next" data-open="${esc(nv.key)}"><div class="k">次に見る</div><div class="t">${esc(nv.lecture)} ${label(nv)}　${esc(nv.title)}</div>${starsHtml(vids(nv.lecture))}<div class="small muted" style="margin-top:6px">${esc(L.const)}</div></button>${ablCardHtml()}${diagCardsHtml()}`;
+    ${routeCardHtml()}${rtLegs().length && legCur() && legNext(legVids(legCur())) === nv ? '' : `<button class="panel next" data-open="${esc(nv.key)}"><div class="k">${rtLegs().length ? '前に見ていた続き' : '次に見る'}</div><div class="t">${esc(nv.lecture)} ${label(nv)}　${esc(nv.title)}</div>${starsHtml(vids(nv.lecture))}<div class="small muted" style="margin-top:6px">${esc(L.const)}</div></button>`}${ablCardHtml()}${diagCardsHtml()}`;
   for (const r of D.regions) {
     const ls2 = D.lectures.filter(l => l.region === r.id); if (!ls2.length) continue;
     h += `<h2>${esc(r.name)}</h2>`;
@@ -446,8 +457,8 @@ function renderVideo(first) {
   const L = D.lectures.find(x => x.name === v.lecture) || { const: v.lecture };
   const RS = restFor(v.lecture, l, v), rtx = restText(restInfo(l, RS.plan, v, RS.pace, RS.w), v);
   const meta = `<div class="vno">${esc(v.lecture)}　${label(v)}<span class="muted" style="float:right;font-weight:400">${i + 1} / ${l.length}</span></div><div class="vt">${esc(v.title)}</div>
-    <div class="acts">${seen(v.key) ? '<span class="seen">✦ 見た</span>' : '<button class="btn" data-seen><span>✓ 見た</span></button>'}
-      ${pv ? `<button class="pill" data-open="${esc(pv.key)}">← 前</button>` : ''}${nx ? `<button class="pill" data-open="${esc(nx.key)}">次 →</button>` : ''}</div>${rtx ? `<div class="vresttxt">${rtx}</div>` : ''}`;
+    <div class="acts">${seen(v.key) ? '<span class="seen">✦ 見た</span><button class="pill" data-unseen>取り消す</button>' : '<button class="btn" data-seen><span>✓ 見た</span></button>'}
+      ${pv ? `<button class="pill" data-open="${esc(pv.key)}">← 前</button>` : ''}${nx ? `<button class="pill" data-open="${esc(nx.key)}">次 →</button>` : ''}${routeNextHtml(v)}</div>${routeWhyHtml(v)}${rtx ? `<div class="vresttxt">${rtx}</div>` : ''}`;
   // PC 版と同じく、右（狭い画面では下）に：止めて解く → この星座・この回の進み → この回の動画
   const kl = l.filter(x => x.no === v.no);
   const info = `<div id="stops">${stopsHtml(v)}</div>
@@ -459,7 +470,7 @@ function renderVideo(first) {
     el.addEventListener('timeupdate', () => {
       if (!el.duration) return;
       if (Date.now() - lastSave > 10000) { P.pos[v.key] = Math.floor(el.currentTime); lastSave = Date.now(); ls.set('starmap-phone-prog', JSON.stringify(P)); }
-      if (el.currentTime / el.duration > 0.9 && !seen(v.key)) { const rh = restHit(v); P.w[v.key] = Date.now(); save(); renderVideo(false); if (rh) restToast(); }
+      if (el.currentTime / el.duration > 0.9 && !seen(v.key) && !(uAt(v.key) > Date.now() - 600000)) { const rh = restHit(v); markSeen(v.key); save(); renderVideo(false); if (rh) restToast(); }
     });
     el.addEventListener('pause', () => { P.pos[v.key] = Math.floor(el.currentTime); save(); });
   } else { $app.querySelector('#vmeta').innerHTML = meta; $app.querySelector('#info').innerHTML = info; }
@@ -515,7 +526,7 @@ function quiz(i, a, bt) {
     } else if (a === 'next') {
       st.fb = null; st.picked = []; st.built = [];
       if (st.step + 1 < q.steps.length) st.step++;
-      else { st.done = true; const ab0 = ablSnap(v); (P.t || (P.t = {}))[v.key] = Date.now(); setTimeout(() => ablNotify(ab0, v), 400); const g = P.s[v.key] || (P.s[v.key] = {}); const r = st.miss ? 'd' : 'o'; if (r === 'o' || !g[i]) g[i] = r; if (!seen(v.key) && solved(v)) { const rh = restHit(v); P.w[v.key] = Date.now(); if (rh) restToast(); } save(); }
+      else { st.done = true; const ab0 = ablSnap(v); (P.t || (P.t = {}))[v.key] = Date.now(); setTimeout(() => ablNotify(ab0, v), 400); const g = P.s[v.key] || (P.s[v.key] = {}); const r = st.miss ? 'd' : 'o'; if (r === 'o' || !g[i]) g[i] = r; if (!seen(v.key) && solved(v)) { const rh = restHit(v); markSeen(v.key); if (rh) restToast(); } save(); }
     }
   }
   const box = $app.querySelector(`.stop[data-i="${i}"]`), y = box.getBoundingClientRect().top;
@@ -545,11 +556,12 @@ let gS = null; // { id, iid, st, verdict, why }
 const gSteps = it => it.steps && it.steps.length ? it.steps : [{ kind: 'pick', ask: '', choices: it.choices || [] }];
 const MK = { o: '○', d: '△', x: '×' };
 function gateView(id, opts = {}) {
-  const g = (D.gates || []).find(x => x.id === id); if (!g) return home();
+  const g = (D.gates || []).find(x => x.id === id) || routeGate(id); if (!g) return home();
   view = { name: 'gate', id };
   const rec = gRec(id), st0 = gState(g);
   const cur = opts.result ? null : (gS && gS.id === id && g.items.find(it => it.id === gS.iid)) || g.items.find(it => !rec.a[it.id]);
-  const head = `<div class="top"><button class="back" data-lec="${esc(g.lecture)}">← ${esc((D.lectures.find(l => l.name === g.lecture) || {}).const || g.lecture)}</button></div><h1 style="font-size:24px">${esc(g.name)}</h1><p class="st">区切りテスト・第${g.from}〜${g.to}回　${st0.n} / ${g.items.length} 問</p>`;
+  const head = g.leg ? `<div class="top"><button class="back" data-rleg="${esc(g.leg)}">← ${esc(g.name)}</button></div><h1 style="font-size:24px">ゴールの問題</h1><p class="st">${esc(g.src || '')}　${st0.n} / ${g.items.length} 問</p>`
+    : `<div class="top"><button class="back" data-lec="${esc(g.lecture)}">← ${esc((D.lectures.find(l => l.name === g.lecture) || {}).const || g.lecture)}</button></div><h1 style="font-size:24px">${esc(g.name)}</h1><p class="st">区切りテスト・第${g.from}〜${g.to}回　${st0.n} / ${g.items.length} 問</p>`;
   if (!cur) { gResult(g, head); return; }
   if (!gS || gS.id !== id || gS.iid !== cur.id) gS = { id, iid: cur.id, st: qsNew({ steps: gSteps(cur) }), verdict: null };
   const steps = gSteps(cur), multi = steps.length > 1, st = gS.st, k = g.items.indexOf(cur);
@@ -570,7 +582,7 @@ function gateView(id, opts = {}) {
   const finish = v => { const m = gMine(id); m.a[cur.id] = v === 'w' ? 'x' : v; m.at = Date.now(); save(); };
   $app.querySelectorAll('[data-g]').forEach(b => b.onclick = () => {
     const a = b.dataset.g;
-    if (a === 'quit') { gS = null; return lecture(g.lecture); }
+    if (a === 'quit') { gS = null; return g.leg ? legView(g.leg) : lecture(g.lecture); }
     if (a === 'next') { gS = null; return gateView(id); }
     if (a === 'idk') { gS.verdict = 'x'; finish('x'); return gateView(id); }
     if (a === 'pick') { const c = steps[0].choices[+b.dataset.c]; gS.verdict = c.ok ? 'o' : 'w'; gS.why = (c.ok ? '' : `${c.t}　→　`) + (c.why || ''); finish(gS.verdict); return gateView(id); }
@@ -584,14 +596,91 @@ function gateView(id, opts = {}) {
 }
 function gResult(g, head) {
   const a = gRec(g.id).a, st = gState(g);
-  const msg = st.key === 'pass' ? `◆ 通過（${Math.round(st.sc * 100)}%）。` : `通過は 8 割から。今は ${Math.round(st.sc * 100)}%。× と △ の問題は「▶ 動画で見直す」からどうぞ。`;
+  const nl = g.leg && st.key === 'pass' ? legCur() : null;
+  const msg = st.key === 'pass' ? (g.leg ? `◆ この区間を抜けた（${Math.round(st.sc * 100)}%）。自分で解けた。` : `◆ 通過（${Math.round(st.sc * 100)}%）。`) : `${g.leg ? '抜けるのは' : '通過は'} 8 割から。今は ${Math.round(st.sc * 100)}%。× と △ の問題は「▶ 動画で見直す」からどうぞ。`;
   $app.innerHTML = head + `<div class="panel gate g-${st.key}"><b>${msg}</b></div>` + g.items.map((it, k) => {
     const r = a[it.id], steps = gSteps(it), ans = steps.length > 1 ? steps.map(stepAns).join(' → ') : txi((steps[0].choices.find(c => c.ok) || {}).t || '');
     const v = it.video && D.videos.find(x => x.key === it.video);
     return `<div class="panel stop ${r === 'o' ? 'g-o' : r === 'd' ? 'g-d' : ''}"><div class="stop-h"><b>${MK[r] || '・'} 問${k + 1}</b></div><div class="tx">${tx(it.q || '')}</div><div class="small muted">正解：${ans}</div>${r && r !== 'o' && v ? `<div class="acts"><button class="pill" data-open="${esc(v.key)}">▶ 動画で見直す（${esc(label(v))}）</button></div>` : ''}</div>`;
-  }).join('') + `<div class="acts"><button class="btn" data-g="redo"><span>もう一度解く</span></button></div>`;
+  }).join('') + `<div class="acts">${nl ? `<button class="btn" data-rleg="${esc(nl.id)}"><span>次の区間「${esc(nl.name)}」へ →</span></button>` : ''}<button class="${nl ? 'pill' : 'btn'}" data-g="redo"><span>もう一度解く</span></button></div>`;
   bind(); scrollTo(0, 0);
   $app.querySelector('[data-g="redo"]').onclick = () => { P.g[g.id] = { a: {}, at: Date.now() }; save(); gS = null; gateView(g.id); };
+}
+
+// ---------- 航路（院試から逆算した一本道。Drive の 授業資料\_航路\航路.json。PC 版と同じ形） ----------
+let RT = null; try { RT = JSON.parse(ls.get('starmap-phone-route')); } catch (_) {}
+const rtLegs = () => (RT && RT.legs) || [];
+function legVids(l) {
+  const out = [], add = v => { if (v && !out.includes(v)) out.push(v); };
+  for (const s of l.videos || []) { if (typeof s === 'string') add(D.videos.find(x => x.key === s)); else vids(s.lecture).filter(v => v.no >= s.from && v.no <= s.to).forEach(add); }
+  return out;
+}
+const legGate = l => l && l.goal && l.goal.items && l.goal.items.length ? { id: 'route-' + l.id, name: l.name, src: l.goal.src, items: l.goal.items, leg: l.id } : null;
+const routeGate = id => { const l = rtLegs().find(x => 'route-' + x.id === id); return legGate(l); };
+function legState(l) {
+  const vs = legVids(l), w = vs.filter(v => seen(v.key)).length, g = legGate(l), gs = g ? gState(g) : null;
+  const done = l.manual ? gRec('route-' + l.id).a.done === 'o' : gs ? gs.key === 'pass' : vs.length ? w === vs.length : false;
+  return { vs, w, gs, done, empty: !vs.length && !g && !l.manual };
+}
+// いまの区間：まだ抜けていない最初の区間（動画も問題もまだ無い区間は飛ばす）
+const legCur = () => rtLegs().find(l => { const s = legState(l); return !s.done && !s.empty; }) || null;
+// 区間の次の1本：区間の中で最後に見た動画の後ろの、まだ見ていない最初の1本（飛ばした所は後回し）
+function legNext(vs) { let k = -1; vs.forEach((v, i) => { if (seen(v.key)) k = i; }); return vs.slice(k + 1).find(v => !seen(v.key)) || vs.find(v => !seen(v.key)); }
+const legMin = l => Math.round(legVids(l).filter(v => !seen(v.key)).reduce((t, v) => t + (v.sec || 0), 0) / 60);
+function routeCardHtml() {
+  const l = legCur(); if (!l) return '';
+  const s = legState(l), ph = (RT.phases || []).find(p => p.id === l.phase) || {}, i = rtLegs().indexOf(l), nv = legNext(s.vs), m = legMin(l);
+  return `<button class="panel next route" data-route="${esc(l.id)}"><div class="k">航路 ${i + 1} / ${rtLegs().length}　${esc(ph.name || '')}（${esc(ph.when || '')}）</div><div class="t">${esc(l.name)}</div><div class="why">${tx(l.why || '')}</div>
+    ${s.vs.length ? `<div class="cs">動画 <em>${s.w}</em> / ${s.vs.length} 本${m ? `（残り約 ${m} 分）` : ''}${s.gs ? `・ゴールの問題 ${s.gs.label}` : ''}</div>${barHtml(s.vs)}` : ''}</button>
+    ${nv ? `<button class="panel next" data-open="${esc(nv.key)}"><div class="k">航路の次の1本</div><div class="t">${esc(nv.lecture)} ${label(nv)}　${esc(nv.title)}</div></button>` : s.gs ? `<button class="panel next" data-rgoal="${esc(l.id)}"><div class="k">この区間の動画は全部見た</div><div class="t">ゴールの問題を解く →</div></button>` : ''}
+    <div class="acts" style="margin:-2px 0 10px"><button class="pill" data-route="">航路を全部見る</button></div>`;
+}
+function routeNextHtml(v) {
+  const l = legCur(); if (!l) return '';
+  const vs = legVids(l), i = vs.indexOf(v); if (i < 0) return '';
+  const n = vs.slice(i + 1).find(x => !seen(x.key)) || vs.find(x => x !== v && !seen(x.key));
+  if (n) return n.lecture === v.lecture && vids(v.lecture)[vids(v.lecture).indexOf(v) + 1] === n ? '' : `<button class="pill" data-open="${esc(n.key)}">航路の次 →</button>`;
+  return legGate(l) && seen(v.key) ? `<button class="pill" data-rgoal="${esc(l.id)}">ゴールの問題へ →</button>` : '';
+}
+// 動画の画面：この1本が航路のどの区間に入っていて、何のために見るのか
+function routeWhyHtml(v) {
+  const cur = legCur(), l = cur && legVids(cur).includes(v) ? cur : rtLegs().find(x => legVids(x).includes(v)); if (!l) return '';
+  return `<details class="panel rwhy"${l === cur ? ' open' : ''}><summary><span class="lbl c">何のため</span> 航路「${esc(l.name)}」</summary><div class="why">${tx(l.why || '')}</div>${l.goal && l.goal.q ? `<div class="small muted" style="margin-top:4px">この区間のゴール：${tx(l.goal.q)}</div>` : ''}</details>`;
+}
+function routeView() {
+  if (!RT) return home();
+  view = { name: 'route' };
+  const cur = legCur();
+  let h = `<div class="top"><button class="back" data-home>← 星図</button></div><div style="margin-top:14px"><span class="lbl">ROUTE</span></div><h1>${esc(RT.name || '航路')}</h1><div class="panel why">${tx(RT.intro || '')}</div>`;
+  for (const ph of RT.phases || []) {
+    const ls2 = rtLegs().filter(l => l.phase === ph.id); if (!ls2.length) continue;
+    h += `<h2>${esc(ph.name)}　<span class="muted small">${esc(ph.when || '')}</span></h2>`;
+    for (const l of ls2) {
+      const s = legState(l), c = l === cur;
+      h += `<button class="panel leg ${s.done ? 'done' : c ? 'cur' : ''}" data-rleg="${esc(l.id)}"><span class="mk">${s.done ? '◆' : c ? '▶' : '・'}</span><span class="nm">${esc(l.name)}</span><span class="ct">${s.vs.length ? `${s.w}/${s.vs.length} 本` : l.manual ? (s.done ? '解いた' : '') : '動画まだ'}${s.gs ? `・${s.gs.label}` : ''}</span></button>`;
+    }
+  }
+  $app.innerHTML = h; bind(); scrollTo(0, 0);
+}
+function legView(id) {
+  const l = rtLegs().find(x => x.id === id); if (!l) return routeView();
+  view = { name: 'leg', id };
+  const s = legState(l), g = legGate(l), ph = (RT.phases || []).find(p => p.id === l.phase) || {}, m = legMin(l);
+  let h = `<div class="top"><button class="back" data-route="">← 航路</button></div><div style="margin-top:14px"><span class="lbl">${esc(ph.name || '')}・${esc(ph.when || '')}</span></div><h1>${esc(l.name)}</h1>
+    <div class="panel"><span class="lbl c">何のため</span><div class="why">${tx(l.why || '')}</div></div>`;
+  if (l.goal) h += `<div class="panel goalbox"><span class="lbl c">この区間を抜けると解ける問題</span><div class="src">${esc(l.goal.src || '')}</div><div class="tx">${tx(l.goal.q || '')}</div>
+    ${g ? `<div class="acts"><button class="btn" data-rgoal="${esc(l.id)}"><span>${s.gs.n ? (s.gs.key === 'pass' ? '◆ 抜けた・結果を見る' : `続きから（${s.gs.label}）`) : `解いてみる（${g.items.length} 問）`}</span></button></div><p class="small muted">動画を見る前に解いてもいい。8 割解けたら、この区間は抜けたことになる。</p>` : '<p class="small muted">問題はこの区間に入るころに作る。</p>'}</div>`;
+  if (l.links && l.links.length) h += `<div class="panel rlinks">${l.links.map(x => `<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>`).join('')}</div>`;
+  if (l.manual) h += `<div class="acts"><button class="${s.done ? 'pill' : 'btn'}" data-rman><span>${s.done ? '◆ 解いた（取り消す）' : '解いた'}</span></button></div>`;
+  if (s.vs.length) {
+    h += `<h2>動画　<span class="muted small">${s.w} / ${s.vs.length} 本${m ? `・残り約 ${m} 分` : ''}</span></h2>${barHtml(s.vs)}<div class="panel" style="padding-block:4px">`;
+    let lec = null;
+    for (const v of s.vs) { if (v.lecture !== lec) { lec = v.lecture; h += `<div class="small muted" style="margin:8px 0 2px">${esc(lec)}</div>`; } const gq = v.stops.filter((_, i) => grade(v.key, i) === 'o').length;
+      h += `<button class="vrow" data-open="${esc(v.key)}"><span class="s ${solved(v) ? 'solved' : seen(v.key) ? 'on' : ''}"></span><span><div class="no">${label(v)}${v.stops.length ? `　<span class="q">止めて解く ${gq}/${v.stops.length}</span>` : ''}</div><div class="tt">${esc(v.title)}</div></span>${v.sec ? `<span class="du">${durTxt(v)}</span>` : ''}</button>`; }
+    h += '</div>';
+  } else if (!l.manual) h += '<p class="small muted">この区間の動画はまだ無い。用意の仕方は、この区間に近づいたら相談する。</p>';
+  $app.innerHTML = h; bind(); scrollTo(0, 0);
+  const mb = $app.querySelector('[data-rman]'); if (mb) mb.onclick = () => { const r = gMine('route-' + l.id); if (r.a.done === 'o') delete r.a.done; else r.a.done = 'o'; r.at = Date.now(); save(); legView(id); };
 }
 
 // ---------- 診断（PC 版と同じ問題・同じ記録。✎ は正解のない問い。答えとメモは Drive の 授業資料\_診断\ に書き出す） ----------
@@ -725,11 +814,15 @@ function bind() {
   $app.querySelectorAll('.hole, .mhole').forEach(h => h.onclick = () => h.classList.toggle('open'));
   $app.querySelectorAll('[data-gate]').forEach(b => b.onclick = () => gateView(b.dataset.gate));
   $app.querySelectorAll('[data-diag]').forEach(b => b.onclick = () => { dS = null; diagView(b.dataset.diag); });
-  $app.querySelectorAll('[data-seen]').forEach(b => b.onclick = () => { const ab0 = ablSnap(curVid); if (restHit(curVid)) restToast(); P.w[curVid.key] = Date.now(); save(); renderVideo(false); ablNotify(ab0, curVid); });
+  $app.querySelectorAll('[data-seen]').forEach(b => b.onclick = () => { const ab0 = ablSnap(curVid); if (restHit(curVid)) restToast(); markSeen(curVid.key); save(); renderVideo(false); ablNotify(ab0, curVid); });
+  $app.querySelectorAll('[data-unseen]').forEach(b => b.onclick = () => { markSeen(curVid.key, false); save(); renderVideo(false); });
   $app.querySelectorAll('[data-ablpage]').forEach(b => b.onclick = ablPage);
+  $app.querySelectorAll('[data-route]').forEach(b => b.onclick = () => b.dataset.route ? legView(b.dataset.route) : routeView());
+  $app.querySelectorAll('[data-rleg]').forEach(b => b.onclick = () => legView(b.dataset.rleg));
+  $app.querySelectorAll('[data-rgoal]').forEach(b => b.onclick = () => { gS = null; gateView('route-' + b.dataset.rgoal); });
   $app.querySelectorAll('.stop [data-q]').forEach(b => b.onclick = () => quiz(+b.closest('.stop').dataset.i, b.dataset.q, b));
 }
-function rerender() { if (view.name === 'home') home(); else if (view.name === 'lec') lecture(view.lec); else if (view.name === 'gate') gateView(view.id); else if (view.name === 'diag') { if (!document.activeElement || document.activeElement.tagName !== 'TEXTAREA') diagView(view.id); } else if (view.name === 'abl') ablPage(); else if (curVid) renderVideo(false); }
+function rerender() { if (view.name === 'home') home(); else if (view.name === 'lec') lecture(view.lec); else if (view.name === 'gate') gateView(view.id); else if (view.name === 'diag') { if (!document.activeElement || document.activeElement.tagName !== 'TEXTAREA') diagView(view.id); } else if (view.name === 'abl') ablPage(); else if (view.name === 'route') routeView(); else if (view.name === 'leg') legView(view.id); else if (curVid) renderVideo(false); }
 
 /* ABL BEGIN */
 // 能力値の技能（2026-12-03 決定：星域＋細かい技能の2段）
@@ -908,7 +1001,7 @@ function ablGames() {
 }
 function ablCtx() {
   const T = (D && D.prog.t) || {}, t = P.t || {};
-  return { videos: D.videos, regionOf: lec => (D.lectures.find(l => l.name === lec) || {}).region, w: k => (D.prog.w[k] || P.w[k] || 0), g: grade, t: k => Math.max(T[k] || 0, t[k] || 0),
+  return { videos: D.videos, regionOf: lec => (D.lectures.find(l => l.name === lec) || {}).region, w: k => (seen(k) ? wAt(k) : 0), g: grade, t: k => Math.max(T[k] || 0, t[k] || 0),
     gates: ((D && D.gates) || []).filter(g => g.items && g.items.length).map(g => ({ lecture: g.lecture, from: g.from, to: g.to, pass: gState(g).key === 'pass' })), games: ablGames() };
 }
 const ablAll = () => ablAllCtx(ablCtx(), D.regions);
@@ -988,7 +1081,7 @@ const REST_TOAST = '☕ 休憩ポイント！5〜10分立って休もう';
 /* REST-CORE END */
 
 // ---------- スマホ版のつなぎ ----------
-const restW = k => (D.prog.w[k] || P.w[k] || 0);
+const restW = k => (seen(k) ? wAt(k) : 0);
 let restStore = (() => { try { return JSON.parse(ls.get('starmap-rest') || '{}') || {}; } catch (_) { return {}; } })();
 function restFor(lecture, list, from) {
   const T = (D && D.prog.t) || {}, t = P.t || {}, before = JSON.stringify(restStore[lecture] || null);
@@ -1002,7 +1095,7 @@ const restToast = () => setTimeout(() => ablToast(REST_TOAST), 2600);
 // ---------- 起動 ----------
 function bootMsg(t, ng) { const b = document.getElementById('boot'); if (b) { b.textContent = t; b.className = 'st' + (ng ? ' ng' : ''); } }
 function useData(d) { if (!d || !Array.isArray(d.videos)) return false; d.prog = d.prog || { w: {}, s: {} }; d.prog.w = d.prog.w || {}; d.prog.s = d.prog.s || {}; D = d; return true; }
-try { const p = JSON.parse(ls.get('starmap-phone-prog')); if (p && p.w) P = { pos: {}, g: {}, ...p }; } catch (_) {}
+try { const p = JSON.parse(ls.get('starmap-phone-prog')); if (p && p.w) P = { pos: {}, g: {}, u: {}, ...p }; } catch (_) {}
 try { if (useData(JSON.parse(ls.get('starmap-phone-data')))) home(); } catch (_) {}
 var SYNC = '', SYNCERR = '';   // ホームに出す Drive とのやり取りの様子
 const hm = () => new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
@@ -1023,9 +1116,10 @@ async function pullOthers() {
 }
 // 決まりは PC の取り込みと同じ：見た＝和、○が△に勝つ、区切りテストは at が大きい方
 function mergeOthers() {
-  if (!D) return; const pr = D.prog; pr.t = pr.t || {}; D.gprog = D.gprog || {};
+  if (!D) return; const pr = D.prog; pr.t = pr.t || {}; pr.u = pr.u || {}; D.gprog = D.gprog || {};
   for (const o of OTH.values()) {
-    for (const [k, x] of Object.entries(o.w || {})) if (x && !pr.w[k]) pr.w[k] = x;
+    for (const [k, x] of Object.entries(o.w || {})) if (x && (x || 0) > (pr.w[k] || 0)) pr.w[k] = x;
+    for (const [k, x] of Object.entries(o.u || {})) if (x && (x || 0) > (pr.u[k] || 0)) pr.u[k] = x;
     for (const [k, g] of Object.entries(o.s || {})) { const m = pr.s[k] || (pr.s[k] = {}); for (const [i, r] of Object.entries(g || {})) if (r === 'o' || !m[i]) m[i] = r; }
     for (const [k, x] of Object.entries(o.t || {})) if ((x || 0) > (pr.t[k] || 0)) pr.t[k] = x;
     for (const [id, x] of Object.entries(o.g || {})) if (x && (x.at || 0) > ((D.gprog[id] || {}).at || 0)) D.gprog[id] = x;
@@ -1043,6 +1137,7 @@ async function loadData() {
     const text = new TextDecoder().decode(await download(f.id)), nd = JSON.parse(text);
     let ch = false;
     if (!D || nd.at !== D.at) { ls.set('starmap-phone-data', text); ch = true; }
+    try { const rf = await findOne("name = '航路.json'"); if (rf) { const rt = new TextDecoder().decode(await download(rf.id)); if (rt !== ls.get('starmap-phone-route')) { ls.set('starmap-phone-route', rt); RT = JSON.parse(rt); ch = true; } } } catch (_) {}
     syncMsg('Drive と合わせている…（ほかの端末の分）');
     let oe = ''; try { if (await pullOthers()) ch = true; } catch (e) { oe = '（ほかの端末の分は読めなかった：' + (e.message || e) + '）'; }
     SYNC = `Drive と合わせた ${hm()}${OTH.size ? `・ほかの端末の記録 ${OTH.size} 件` : ''}${oe}`;
@@ -1058,7 +1153,7 @@ async function loadData() {
   await returned;
   // ログインから戻ってきたら、出かける前の画面に戻す
   let rv = null; try { rv = JSON.parse(lsx.get('starmap-resume')); } catch (_) {} lsx.del('starmap-resume');
-  if (D && rv) try { if (rv.name === 'vid') openVideo(rv.key); else if (rv.name === 'lec') lecture(rv.lec); else if (rv.name === 'gate') gateView(rv.id); else if (rv.name === 'diag') diagView(rv.id); } catch (_) { home(); }
+  if (D && rv) try { if (rv.name === 'vid') openVideo(rv.key); else if (rv.name === 'lec') lecture(rv.lec); else if (rv.name === 'gate') gateView(rv.id); else if (rv.name === 'diag') diagView(rv.id); else if (rv.name === 'route') routeView(); else if (rv.name === 'leg') legView(rv.id); } catch (_) { home(); }
   if (!(await ensureToken())) { showLogin(); SYNC = 'Drive に届いていない：ログインが切れた（下のボタンから）'; if (D && view.name === 'home') rerender(); if (!D) bootMsg('Google でログインすると、Drive から星図のデータを読む'); return; }
   if (!D) bootMsg('Drive から星図のデータを読んでいる…');
   loadData();
