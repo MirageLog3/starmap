@@ -99,6 +99,7 @@ details{margin:6px 0}summary{color:var(--muted);font-size:14px;cursor:pointer;pa
 .leg .mk{width:1.4em;color:var(--muted)}.leg .nm{flex:1;font-weight:700}.leg .ct{font-size:12.5px;color:var(--muted);white-space:nowrap}
 .leg.cur{border-left-color:var(--acc)}.leg.cur .mk{color:var(--acc)}.leg.done{border-left-color:rgba(63,210,255,.5)}.leg.done .mk{color:var(--acc)}
 .goalbox{border-left:4px solid var(--acc)}.goalbox .src{font-size:12px;color:var(--muted);margin-bottom:4px}
+.rwhy{margin:8px 0;padding:8px 12px}.rwhy summary{font-size:13.5px}.rwhy .why{margin-top:6px}
 .rlinks a{display:inline-block;margin:4px 8px 4px 0;color:var(--acc)}
 .dg-intro{border-left:3px solid #9fd0ff;font-size:14.5px;line-height:1.8}
 .dg-self{color:#9fd0ff;border-color:rgba(159,208,255,.5)}
@@ -288,13 +289,17 @@ async function api(path, opt = {}, again = true) {
   return r;
 }
 let D = null;            // PC が書き出した 星図データ.json
-let P = { w: {}, s: {}, pos: {}, g: {}, last: null, at: 0 };   // このスマホで進めた分
+let P = { w: {}, u: {}, s: {}, pos: {}, g: {}, last: null, at: 0 };   // このスマホで進めた分
 let view = { name: 'home' }, curVid = null, curUrl = null;
 const QS = {};           // 解いている途中
 const ls = { get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} } };
 
 // ---------- 進み具合（PC＋スマホ） ----------
-const seen = k => !!((D && D.prog.w[k]) || P.w[k]);
+// 見た／取り消した時刻のうち新しい方で決める（PC やほかの端末で取り消した分も同期で戻らないように）
+const wAt = k => Math.max(+((D && D.prog.w[k]) || 0), +(P.w[k] || 0));
+const uAt = k => Math.max(+((D && D.prog.u && D.prog.u[k]) || 0), +((P.u || {})[k] || 0));
+const seen = k => wAt(k) > uAt(k);
+function markSeen(k, on = true) { P.u = P.u || {}; if (on) { P.w[k] = Date.now(); delete P.u[k]; } else { P.u[k] = Date.now(); delete P.w[k]; } }
 const grade = (k, i) => { const a = D && D.prog.s[k] && D.prog.s[k][i], b = P.s[k] && P.s[k][i]; return a === 'o' || b === 'o' ? 'o' : a || b || null; };
 // 本数と分（見た分は、見終わった動画の長さを足す）
 const minOf = l => Math.round(l.reduce((t, v) => t + (v.sec || 0), 0) / 60);
@@ -317,7 +322,7 @@ async function pushDrive() {
     if (!folderId) { const f = await findOne("name = '_スマホ' and mimeType = 'application/vnd.google-apps.folder'"); folderId = f && f.id; }
     if (!folderId) throw new Error('no folder');
     const b = 'starmap' + Date.now(), meta = { name: `スマホの進み具合_${Date.now()}.json`, parents: [folderId], mimeType: 'application/json' };
-    const body = `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify({ at: P.at, w: P.w, s: P.s, g: P.g, t: P.t || {}, last: P.last })}\r\n--${b}--`;
+    const body = `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify({ at: P.at, w: P.w, u: P.u || {}, s: P.s, g: P.g, t: P.t || {}, last: P.last })}\r\n--${b}--`;
     const up = await (await api('upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body, keepalive: body.length < 60000 })).json();
     // この端末が前に置いた分は、新しいのに全部入っているのでゴミ箱へ（フォルダにたまり続けないように）
     let mine = []; try { mine = JSON.parse(ls.get('starmap-phone-myfiles') || '[]'); } catch (_) {}
@@ -452,8 +457,8 @@ function renderVideo(first) {
   const L = D.lectures.find(x => x.name === v.lecture) || { const: v.lecture };
   const RS = restFor(v.lecture, l, v), rtx = restText(restInfo(l, RS.plan, v, RS.pace, RS.w), v);
   const meta = `<div class="vno">${esc(v.lecture)}　${label(v)}<span class="muted" style="float:right;font-weight:400">${i + 1} / ${l.length}</span></div><div class="vt">${esc(v.title)}</div>
-    <div class="acts">${seen(v.key) ? '<span class="seen">✦ 見た</span>' : '<button class="btn" data-seen><span>✓ 見た</span></button>'}
-      ${pv ? `<button class="pill" data-open="${esc(pv.key)}">← 前</button>` : ''}${nx ? `<button class="pill" data-open="${esc(nx.key)}">次 →</button>` : ''}${routeNextHtml(v)}</div>${rtx ? `<div class="vresttxt">${rtx}</div>` : ''}`;
+    <div class="acts">${seen(v.key) ? '<span class="seen">✦ 見た</span><button class="pill" data-unseen>取り消す</button>' : '<button class="btn" data-seen><span>✓ 見た</span></button>'}
+      ${pv ? `<button class="pill" data-open="${esc(pv.key)}">← 前</button>` : ''}${nx ? `<button class="pill" data-open="${esc(nx.key)}">次 →</button>` : ''}${routeNextHtml(v)}</div>${routeWhyHtml(v)}${rtx ? `<div class="vresttxt">${rtx}</div>` : ''}`;
   // PC 版と同じく、右（狭い画面では下）に：止めて解く → この星座・この回の進み → この回の動画
   const kl = l.filter(x => x.no === v.no);
   const info = `<div id="stops">${stopsHtml(v)}</div>
@@ -465,7 +470,7 @@ function renderVideo(first) {
     el.addEventListener('timeupdate', () => {
       if (!el.duration) return;
       if (Date.now() - lastSave > 10000) { P.pos[v.key] = Math.floor(el.currentTime); lastSave = Date.now(); ls.set('starmap-phone-prog', JSON.stringify(P)); }
-      if (el.currentTime / el.duration > 0.9 && !seen(v.key)) { const rh = restHit(v); P.w[v.key] = Date.now(); save(); renderVideo(false); if (rh) restToast(); }
+      if (el.currentTime / el.duration > 0.9 && !seen(v.key) && !(uAt(v.key) > Date.now() - 600000)) { const rh = restHit(v); markSeen(v.key); save(); renderVideo(false); if (rh) restToast(); }
     });
     el.addEventListener('pause', () => { P.pos[v.key] = Math.floor(el.currentTime); save(); });
   } else { $app.querySelector('#vmeta').innerHTML = meta; $app.querySelector('#info').innerHTML = info; }
@@ -521,7 +526,7 @@ function quiz(i, a, bt) {
     } else if (a === 'next') {
       st.fb = null; st.picked = []; st.built = [];
       if (st.step + 1 < q.steps.length) st.step++;
-      else { st.done = true; const ab0 = ablSnap(v); (P.t || (P.t = {}))[v.key] = Date.now(); setTimeout(() => ablNotify(ab0, v), 400); const g = P.s[v.key] || (P.s[v.key] = {}); const r = st.miss ? 'd' : 'o'; if (r === 'o' || !g[i]) g[i] = r; if (!seen(v.key) && solved(v)) { const rh = restHit(v); P.w[v.key] = Date.now(); if (rh) restToast(); } save(); }
+      else { st.done = true; const ab0 = ablSnap(v); (P.t || (P.t = {}))[v.key] = Date.now(); setTimeout(() => ablNotify(ab0, v), 400); const g = P.s[v.key] || (P.s[v.key] = {}); const r = st.miss ? 'd' : 'o'; if (r === 'o' || !g[i]) g[i] = r; if (!seen(v.key) && solved(v)) { const rh = restHit(v); markSeen(v.key); if (rh) restToast(); } save(); }
     }
   }
   const box = $app.querySelector(`.stop[data-i="${i}"]`), y = box.getBoundingClientRect().top;
@@ -636,6 +641,11 @@ function routeNextHtml(v) {
   const n = vs.slice(i + 1).find(x => !seen(x.key)) || vs.find(x => x !== v && !seen(x.key));
   if (n) return n.lecture === v.lecture && vids(v.lecture)[vids(v.lecture).indexOf(v) + 1] === n ? '' : `<button class="pill" data-open="${esc(n.key)}">航路の次 →</button>`;
   return legGate(l) && seen(v.key) ? `<button class="pill" data-rgoal="${esc(l.id)}">ゴールの問題へ →</button>` : '';
+}
+// 動画の画面：この1本が航路のどの区間に入っていて、何のために見るのか
+function routeWhyHtml(v) {
+  const cur = legCur(), l = cur && legVids(cur).includes(v) ? cur : rtLegs().find(x => legVids(x).includes(v)); if (!l) return '';
+  return `<details class="panel rwhy"${l === cur ? ' open' : ''}><summary><span class="lbl c">何のため</span> 航路「${esc(l.name)}」</summary><div class="why">${tx(l.why || '')}</div>${l.goal && l.goal.q ? `<div class="small muted" style="margin-top:4px">この区間のゴール：${tx(l.goal.q)}</div>` : ''}</details>`;
 }
 function routeView() {
   if (!RT) return home();
@@ -804,7 +814,8 @@ function bind() {
   $app.querySelectorAll('.hole, .mhole').forEach(h => h.onclick = () => h.classList.toggle('open'));
   $app.querySelectorAll('[data-gate]').forEach(b => b.onclick = () => gateView(b.dataset.gate));
   $app.querySelectorAll('[data-diag]').forEach(b => b.onclick = () => { dS = null; diagView(b.dataset.diag); });
-  $app.querySelectorAll('[data-seen]').forEach(b => b.onclick = () => { const ab0 = ablSnap(curVid); if (restHit(curVid)) restToast(); P.w[curVid.key] = Date.now(); save(); renderVideo(false); ablNotify(ab0, curVid); });
+  $app.querySelectorAll('[data-seen]').forEach(b => b.onclick = () => { const ab0 = ablSnap(curVid); if (restHit(curVid)) restToast(); markSeen(curVid.key); save(); renderVideo(false); ablNotify(ab0, curVid); });
+  $app.querySelectorAll('[data-unseen]').forEach(b => b.onclick = () => { markSeen(curVid.key, false); save(); renderVideo(false); });
   $app.querySelectorAll('[data-ablpage]').forEach(b => b.onclick = ablPage);
   $app.querySelectorAll('[data-route]').forEach(b => b.onclick = () => b.dataset.route ? legView(b.dataset.route) : routeView());
   $app.querySelectorAll('[data-rleg]').forEach(b => b.onclick = () => legView(b.dataset.rleg));
@@ -990,7 +1001,7 @@ function ablGames() {
 }
 function ablCtx() {
   const T = (D && D.prog.t) || {}, t = P.t || {};
-  return { videos: D.videos, regionOf: lec => (D.lectures.find(l => l.name === lec) || {}).region, w: k => (D.prog.w[k] || P.w[k] || 0), g: grade, t: k => Math.max(T[k] || 0, t[k] || 0),
+  return { videos: D.videos, regionOf: lec => (D.lectures.find(l => l.name === lec) || {}).region, w: k => (seen(k) ? wAt(k) : 0), g: grade, t: k => Math.max(T[k] || 0, t[k] || 0),
     gates: ((D && D.gates) || []).filter(g => g.items && g.items.length).map(g => ({ lecture: g.lecture, from: g.from, to: g.to, pass: gState(g).key === 'pass' })), games: ablGames() };
 }
 const ablAll = () => ablAllCtx(ablCtx(), D.regions);
@@ -1070,7 +1081,7 @@ const REST_TOAST = '☕ 休憩ポイント！5〜10分立って休もう';
 /* REST-CORE END */
 
 // ---------- スマホ版のつなぎ ----------
-const restW = k => (D.prog.w[k] || P.w[k] || 0);
+const restW = k => (seen(k) ? wAt(k) : 0);
 let restStore = (() => { try { return JSON.parse(ls.get('starmap-rest') || '{}') || {}; } catch (_) { return {}; } })();
 function restFor(lecture, list, from) {
   const T = (D && D.prog.t) || {}, t = P.t || {}, before = JSON.stringify(restStore[lecture] || null);
@@ -1084,7 +1095,7 @@ const restToast = () => setTimeout(() => ablToast(REST_TOAST), 2600);
 // ---------- 起動 ----------
 function bootMsg(t, ng) { const b = document.getElementById('boot'); if (b) { b.textContent = t; b.className = 'st' + (ng ? ' ng' : ''); } }
 function useData(d) { if (!d || !Array.isArray(d.videos)) return false; d.prog = d.prog || { w: {}, s: {} }; d.prog.w = d.prog.w || {}; d.prog.s = d.prog.s || {}; D = d; return true; }
-try { const p = JSON.parse(ls.get('starmap-phone-prog')); if (p && p.w) P = { pos: {}, g: {}, ...p }; } catch (_) {}
+try { const p = JSON.parse(ls.get('starmap-phone-prog')); if (p && p.w) P = { pos: {}, g: {}, u: {}, ...p }; } catch (_) {}
 try { if (useData(JSON.parse(ls.get('starmap-phone-data')))) home(); } catch (_) {}
 var SYNC = '', SYNCERR = '';   // ホームに出す Drive とのやり取りの様子
 const hm = () => new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
@@ -1105,9 +1116,10 @@ async function pullOthers() {
 }
 // 決まりは PC の取り込みと同じ：見た＝和、○が△に勝つ、区切りテストは at が大きい方
 function mergeOthers() {
-  if (!D) return; const pr = D.prog; pr.t = pr.t || {}; D.gprog = D.gprog || {};
+  if (!D) return; const pr = D.prog; pr.t = pr.t || {}; pr.u = pr.u || {}; D.gprog = D.gprog || {};
   for (const o of OTH.values()) {
-    for (const [k, x] of Object.entries(o.w || {})) if (x && !pr.w[k]) pr.w[k] = x;
+    for (const [k, x] of Object.entries(o.w || {})) if (x && (x || 0) > (pr.w[k] || 0)) pr.w[k] = x;
+    for (const [k, x] of Object.entries(o.u || {})) if (x && (x || 0) > (pr.u[k] || 0)) pr.u[k] = x;
     for (const [k, g] of Object.entries(o.s || {})) { const m = pr.s[k] || (pr.s[k] = {}); for (const [i, r] of Object.entries(g || {})) if (r === 'o' || !m[i]) m[i] = r; }
     for (const [k, x] of Object.entries(o.t || {})) if ((x || 0) > (pr.t[k] || 0)) pr.t[k] = x;
     for (const [id, x] of Object.entries(o.g || {})) if (x && (x.at || 0) > ((D.gprog[id] || {}).at || 0)) D.gprog[id] = x;
