@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>実験室 — 大学物理の星図</title>
+<meta name="theme-color" content="#06122e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<style>
+/* 実験室：自分の指で図を動かして、予想→やってみる→反応 で覚えるページ。見た目は星図（P3風）に合わせる */
+:root{color-scheme:dark;--bg:#06122e;--panel:rgb(9,26,66);--panel2:rgb(14,36,86);--ink:#eaf3ff;--muted:#9fb3d6;--dim:#5f7296;--acc:#3fd2ff;--acc2:rgba(63,210,255,.16);--red:#ff5a6e;--gold:#ffd66b;--line:rgba(215,232,255,.14)}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--ink);margin:0}
+body{font:16px/1.65 "Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI",sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:1120px;margin:0 auto;padding-top:calc(14px + env(safe-area-inset-top,0px));padding-bottom:calc(60px + env(safe-area-inset-bottom,0px));padding-left:max(4vw,14px,env(safe-area-inset-left,0px));padding-right:max(4vw,14px,env(safe-area-inset-right,0px))}
+h1{font-size:28px;font-style:italic;font-weight:800;margin:2px 0 4px;line-height:1.15}
+.lbl{display:inline-block;font-size:12px;font-weight:800;font-style:italic;letter-spacing:.08em;color:#04122c;background:var(--acc);padding:1px 10px;transform:skewX(-12deg)}
+.top{display:flex;align-items:center;gap:10px}
+.back{font-size:15px;color:var(--acc);font-weight:700;padding:8px 0;text-decoration:none}
+.muted{color:var(--muted)}.small{font-size:13px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 12px}
+.tab{font-weight:800;font-style:italic;padding:8px 16px;min-height:42px;background:var(--panel2);transform:skewX(-12deg);color:var(--muted)}
+.tab>span{display:inline-block;transform:skewX(12deg)}
+.tab.on{background:var(--acc);color:#04122c}
+.tab small{font-weight:400;font-style:normal;margin-left:6px;opacity:.85}
+.panel{background:var(--panel);clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%);padding:12px 14px;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:1fr;gap:10px}
+@media (min-width:900px){.grid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}.side{position:sticky;top:10px}}
+svg{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.btn{font-weight:800;font-style:italic;color:#04122c;background:var(--acc);padding:8px 16px;min-height:42px;transform:skewX(-12deg);display:inline-block}
+.btn>span{display:inline-block;transform:skewX(12deg)}
+.btn.ghost{background:var(--panel2);color:var(--ink)}
+.btn.on{outline:2px solid #fff}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 2px}
+.tools .k{font-size:13px;color:var(--muted);margin-right:2px}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);padding:6px 4px}
+.chk input{accent-color:var(--acc);width:18px;height:18px}
+.reads{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 0;font-size:14px}
+.reads div{white-space:nowrap}.reads b{color:var(--acc);font-size:16px;margin-left:4px}
+.eq{font-size:14.5px;background:rgba(0,0,0,.25);padding:8px 10px;margin-top:8px;line-height:1.8;overflow-x:auto}
+.eq .p{color:var(--gold)}.eq .m{color:#9fd0ff}
+.banner{font-weight:800;color:var(--red);min-height:22px;font-size:14.5px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.sl{display:grid;grid-template-columns:5.5em 1fr 3.6em;gap:8px;align-items:center;font-size:14px;margin:4px 0}
+.sl output{color:var(--acc);font-weight:800;text-align:right}
+/* お題 */
+.qh{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.qh .n{font-weight:800;font-style:italic}
+.dots{display:flex;gap:6px;margin-left:auto}
+.dots button{width:22px;height:22px;border-radius:50%;border:1px dashed rgba(215,232,255,.4);font-size:11px;color:var(--muted)}
+.dots button.done{border:0;background:var(--acc);color:#04122c;box-shadow:0 0 8px var(--acc)}
+.dots button.cur{outline:2px solid #fff;outline-offset:2px}
+.qt{font-size:18px;font-weight:800;line-height:1.45;margin:2px 0 6px}
+.qhow{background:var(--acc2);padding:8px 10px;font-size:15px;margin:6px 0}
+.qprog{font-size:13.5px;color:var(--muted);min-height:20px;margin:4px 0}
+.qpred .ask{font-weight:700;margin:6px 0}
+.choice{display:block;width:100%;text-align:left;background:var(--panel2);padding:10px 12px;margin:6px 0;min-height:44px;border-left:3px solid transparent}
+.choice.mine{border-left-color:#fff}
+.choice.right{border-left-color:var(--acc);background:rgba(63,210,255,.18)}
+.mypred{font-size:14px;color:var(--muted);margin:4px 0}
+.res{padding:10px 12px;margin:8px 0;background:rgba(0,0,0,.28);border-left:3px solid var(--acc);animation:pop .35s ease-out}
+.res b.ok{color:var(--acc);font-style:italic;font-size:17px}
+.res b.ng{color:var(--gold);font-style:italic;font-size:17px}
+.res p{margin:6px 0 0;line-height:1.8}
+.res .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+details{margin:6px 0}summary{color:var(--muted);font-size:14px;cursor:pointer;padding:4px 0}
+@keyframes pop{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}}
+.legend{font-size:12.5px;color:var(--muted);margin-top:4px}
+.free{font-size:13.5px;color:var(--muted);margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="back" href="../">← 星図</a></div>
+  <span class="lbl">LAB</span>
+  <h1>実験室</h1>
+  <div class="muted small">図を自分の指で動かして確かめる。まず予想して、やってみて、答え合わせ。</div>
+  <div class="tabs" id="tabs"></div>
+  <div id="app"></div>
+</div>
+<script>
+'use strict';
+// ---------- 共通 ----------
+const $ = s => document.querySelector(s);
+const LS = 'lab-v1';
+let ST = {}; try { ST = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (_) { ST = {}; }
+ST.done = ST.done || {}; ST.pred = ST.pred || {};
+const save = () => { try { localStorage.setItem(LS, JSON.stringify(ST)); } catch (_) {} };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const f2 = x => (Math.abs(x) < 0.005 ? 0 : x).toFixed(2).replace('-', '−');
+const f1 = x => (Math.abs(x) < 0.05 ? 0 : x).toFixed(1).replace('-', '−');
+const near = (x, y, e) => Math.abs(x - y) <= (e || 0.04);
+// きりのいい値（0.5 刻み）の近くでは吸いつく：指で 2.00 ちょうどに合わせやすく
+const snap = (x, st) => { x = Math.round(x / (st || .05)) * (st || .05); const h = Math.round(x * 2) / 2; return Math.abs(x - h) <= .08 ? h : x; };
+function svgPoint(svg, ev) { const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+
+// お題の欄：予想（あれば）→ やり方 → 条件を満たしたら答え合わせと「なぜ」
+function Quests(lab, list, box) {
+  let i = Math.max(0, list.findIndex(q => !ST.done[q.id])); if (i < 0) i = 0;
+  let passed = {}; // このページを開いてから解けたもの
+  let lastState = null;
+  function render() {
+    const q = list[i], pr = ST.pred[q.id], needPred = q.pred && pr === undefined;
+    let h = `<div class="qh"><span class="n">お題 ${i + 1} / ${list.length}</span><div class="dots">${list.map((x, j) => `<button data-qi="${j}" class="${ST.done[x.id] ? 'done' : ''} ${j === i ? 'cur' : ''}" aria-label="お題${j + 1}">${j + 1}</button>`).join('')}</div></div>`;
+    h += `<div class="qt">${q.title}</div>`;
+    if (needPred) {
+      h += `<div class="qpred"><div class="ask">まず予想：${q.pred.q}</div>${q.pred.opts.map((o, k) => `<button class="choice" data-pred="${k}">${o}</button>`).join('')}</div>`;
+    } else {
+      if (q.pred) h += `<div class="mypred">予想：<b>${q.pred.opts[pr]}</b></div>`;
+      h += `<div class="qhow">${q.how}</div><div class="qprog" id="qprog"></div>`;
+      if (q.hint) h += `<details><summary>ヒント</summary><div class="small">${q.hint}</div></details>`;
+      if (passed[q.id]) {
+        let head = '<b class="ok">できた！</b>';
+        if (q.pred) head = pr === q.pred.ans ? '<b class="ok">できた！ 予想どおり</b>' : `<b class="ng">できた！ 答えは「${q.pred.opts[q.pred.ans]}」</b>`;
+        h += `<div class="res">${head}<p>${q.why}</p><div class="row">${i + 1 < list.length ? `<button class="btn" data-next><span>次のお題 →</span></button>` : '<span class="muted small">この実験のお題はこれで全部。自由にいじってみて。</span>'}${q.pred ? '<button class="btn ghost" data-redo><span>予想からやり直す</span></button>' : ''}</div></div>`;
+      }
+    }
+    box.innerHTML = h;
+    box.querySelectorAll('[data-qi]').forEach(b => b.onclick = () => { i = +b.dataset.qi; if (q.leave) q.leave(); start(); });
+    box.querySelectorAll('[data-pred]').forEach(b => b.onclick = () => { ST.pred[q.id] = +b.dataset.pred; save(); render(); });
+    const nx = box.querySelector('[data-next]'); if (nx) nx.onclick = () => { i++; start(); box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
+    const rd = box.querySelector('[data-redo]'); if (rd) rd.onclick = () => { delete ST.pred[q.id]; delete passed[q.id]; save(); start(); };
+    if (lastState) check(lastState, true);
+  }
+  function start() { const q = list[i]; if (q.enter) q.enter(); render(); }
+  function check(s, quiet) {
+    lastState = s;
+    const q = list[i]; if (q.pred && ST.pred[q.id] === undefined) return;
+    const pg = box.querySelector('#qprog'); if (pg && q.prog) pg.textContent = q.prog(s) || '';
+    if (!passed[q.id] && q.ok(s)) { passed[q.id] = true; ST.done[q.id] = Date.now(); save(); render(); tabs(); }
+  }
+  return { start, check, cur: () => list[i] };
+}
+
+// ---------- 1. 回路をつなぐ ----------
+function circuitLab(root) {
+  const COLS = 4, ROWS = 3, X = c => 55 + 100 * c, Y = r => 45 + 95 * r, VB = 3; // 電池 3 V・豆電球 1 Ω
+  const id = (c, r) => r * COLS + c, cx = n => X(n % COLS), cy = n => Y(Math.floor(n / COLS));
+  const edges = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    if (c + 1 < COLS) edges.push({ a: id(c, r), b: id(c + 1, r) });
+    if (r + 1 < ROWS) edges.push({ a: id(c, r), b: id(c, r + 1) });
+  }
+  edges.forEach(e => e.k = e.a + '-' + e.b);
+  const BP = id(0, 0), BM = id(0, 1), BK = BP + '-' + BM; // 電池：左上の縦の辺。上が＋
+  let parts = {}, tool = 'w', showV = true, showN = false, R = null;
+
+  root.innerHTML = `<div class="grid"><div>
+    <div class="panel"><svg id="csvg" viewBox="0 0 380 255"><defs><filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="6"/></filter></defs><g id="cw"></g><g id="cd"></g><g id="cn"></g><g id="ch"></g></svg>
+    <div class="banner" id="cban"></div>
+    <div class="tools"><span class="k">置くもの</span><button class="btn" data-tool="w"><span>導線</span></button><button class="btn ghost" data-tool="b"><span>豆電球</span></button><button class="btn ghost" data-tool="x"><span>消す</span></button><button class="btn ghost" id="cclr" style="margin-left:auto"><span>全部消す</span></button></div>
+    <div class="tools"><label class="chk"><input type="checkbox" id="cv" checked>電位（高さ）を色で見る</label><label class="chk"><input type="checkbox" id="cn2">数字を見る</label></div>
+    <div class="reads" id="creads"></div>
+    <div class="legend">点線のところをタップすると置ける。もう一度タップで外れる。電池 3 V、豆電球はどれも 1 Ω。点の動き＝電流の向き（＋から出て−へ）。色は白いほど高い（＋側 3 V）、濃い青ほど低い（−側 0 V）。</div>
+    </div></div><div class="side"><div class="panel" id="cq"></div></div></div>`;
+  const svg = $('#csvg');
+  root.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { tool = b.dataset.tool; root.querySelectorAll('[data-tool]').forEach(x => x.classList.toggle('ghost', x !== b)); });
+  $('#cclr').onclick = () => { parts = {}; update(); };
+  $('#cv').onchange = e => { showV = e.target.checked; draw(); };
+  $('#cn2').onchange = e => { showN = e.target.checked; draw(); };
+
+  function solve() {
+    const N = COLS * ROWS, list = [];
+    for (const e of edges) { const p = parts[e.k]; if (p) list.push({ ...e, p, g: p === 'w' ? 1e4 : 1 }); }
+    const adj = Array.from({ length: N }, () => []);
+    for (const e of list) { adj[e.a].push(e.b); adj[e.b].push(e.a); }
+    adj[BP].push(BM); adj[BM].push(BP);
+    const inS = new Array(N).fill(false), st = [BP]; inS[BP] = true;
+    while (st.length) { const n = st.pop(); for (const m of adj[n]) if (!inS[m]) { inS[m] = true; st.push(m); } }
+    const idx = new Array(N).fill(-1), un = []; for (let n = 0; n < N; n++) if (inS[n] && n !== BM) { idx[n] = un.length; un.push(n); }
+    const M = un.length, A = Array.from({ length: M }, () => new Array(M + 1).fill(0));
+    const stamp = (a, b, g) => { const ia = idx[a], ib = idx[b]; if (ia >= 0) A[ia][ia] += g; if (ib >= 0) A[ib][ib] += g; if (ia >= 0 && ib >= 0) { A[ia][ib] -= g; A[ib][ia] -= g; } };
+    for (const e of list) if (inS[e.a]) stamp(e.a, e.b, e.g);
+    const GB = 1e6; stamp(BP, BM, GB); A[idx[BP]][M] += VB * GB;
+    for (let c = 0; c < M; c++) { // ガウスの消去法
+      let p = c; for (let r = c + 1; r < M; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+      [A[c], A[p]] = [A[p], A[c]];
+      for (let r = 0; r < M; r++) if (r !== c && A[r][c]) { const f = A[r][c] / A[c][c]; for (let k = c; k <= M; k++) A[r][k] -= f * A[c][k]; }
+    }
+    const V = new Array(N).fill(null); V[BM] = 0; un.forEach((n, j) => V[n] = A[j][M] / A[j][j]);
+    const Ibat = GB * (VB - (V[BP] - V[BM]));
+    const short = Ibat > 60;
+    const cur = {}; for (const e of list) cur[e.k] = inS[e.a] ? e.g * (V[e.a] - V[e.b]) : 0;
+    cur[BK] = -Ibat; // 電池の中は − から ＋ へ（a=BP→b=BM の向きを正とする）
+    const bulbs = list.filter(e => e.p === 'b').map(e => { const dv = inS[e.a] ? V[e.a] - V[e.b] : 0, I = dv; return { k: e.k, dv, I, lit: !short && Math.abs(I) > 0.05 }; });
+    return { V, inS, cur, Ibat: short ? Infinity : Ibat, short, bulbs };
+  }
+  const vcol = v => {
+    if (v == null) return '#4a5a7c';
+    const t = Math.max(0, Math.min(1, v / VB)), a = [30, 64, 150], m = [63, 210, 255], w = [255, 255, 255];
+    const lerp = (p, q, s) => p.map((x, j) => Math.round(x + (q[j] - x) * s));
+    const c = t < .5 ? lerp(a, m, t / .5) : lerp(m, w, (t - .5) / .5); return `rgb(${c})`;
+  };
+  function draw() {
+    let w = '', nn = '', hit = '';
+    for (const e of edges) {
+      const x1 = cx(e.a), y1 = cy(e.a), x2 = cx(e.b), y2 = cy(e.b), p = e.k === BK ? 'bat' : parts[e.k];
+      const vm = R && R.inS[e.a] && R.V[e.a] != null ? (R.V[e.a] + R.V[e.b]) / 2 : null;
+      const col = R && R.short && R.inS[e.a] ? '#ff5a6e' : showV ? vcol(vm) : '#cfe0ff';
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, vert = x1 === x2, ang = vert ? 90 : 0;
+      if (!p) w += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(215,232,255,.22)" stroke-width="2" stroke-dasharray="4 6"/>`;
+      else if (p === 'w') w += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="6" stroke-linecap="round"/>`;
+      else if (p === 'b') {
+        const B = R && R.bulbs.find(b => b.k === e.k), br = B && B.lit ? Math.min(1, (B.I * B.I) / 9) : 0;
+        const ca = R && R.inS[e.a] ? (showV ? vcol(R.V[e.a]) : '#cfe0ff') : '#4a5a7c', cb = R && R.inS[e.b] ? (showV ? vcol(R.V[e.b]) : '#cfe0ff') : '#4a5a7c';
+        w += `<line x1="${x1}" y1="${y1}" x2="${mx - (vert ? 0 : 17)}" y2="${my - (vert ? 17 : 0)}" stroke="${R && R.short ? '#ff5a6e' : ca}" stroke-width="6" stroke-linecap="round"/>`;
+        w += `<line x1="${mx + (vert ? 0 : 17)}" y1="${my + (vert ? 17 : 0)}" x2="${x2}" y2="${y2}" stroke="${R && R.short ? '#ff5a6e' : cb}" stroke-width="6" stroke-linecap="round"/>`;
+        if (br > 0) w += `<circle cx="${mx}" cy="${my}" r="${18 + 22 * Math.sqrt(br)}" fill="rgba(255,214,107,${0.25 + 0.6 * br})" filter="url(#glow)"/>`;
+        w += `<g transform="translate(${mx} ${my}) rotate(${ang})"><circle r="17" fill="${br > 0 ? `rgba(255,236,170,${0.35 + 0.65 * br})` : '#0a1c4d'}" stroke="#eaf3ff" stroke-width="2.5"/><path d="M-11 0 h5 l2 -6 l3 12 l3 -12 l3 12 l2 -6 h4" fill="none" stroke="${br > 0 ? '#7a4b00' : '#9fb3d6'}" stroke-width="2"/></g>`;
+        if (showN && B) w += `<text x="${mx + (vert ? 22 : 0)}" y="${my + (vert ? 4 : -24)}" fill="#ffd66b" font-size="12.5" text-anchor="${vert ? 'start' : 'middle'}" font-weight="700">${f1(Math.abs(B.I))} A</text>`;
+      } else { // 電池
+        const cp = R && R.inS[BP] ? vcol(R.V[BP]) : '#fff';
+        w += `<line x1="${x1}" y1="${y1}" x2="${x1}" y2="${my - 8}" stroke="${showV ? cp : '#cfe0ff'}" stroke-width="6"/><line x1="${x1}" y1="${my + 8}" x2="${x1}" y2="${y2}" stroke="${showV ? vcol(0) : '#cfe0ff'}" stroke-width="6"/>`;
+        w += `<line x1="${x1 - 22}" y1="${my - 8}" x2="${x1 + 22}" y2="${my - 8}" stroke="#fff" stroke-width="4"/><line x1="${x1 - 12}" y1="${my + 8}" x2="${x1 + 12}" y2="${my + 8}" stroke="#fff" stroke-width="8"/>`;
+        w += `<text x="${x1 - 30}" y="${my - 12}" fill="#fff" font-size="16" font-weight="800" text-anchor="middle">＋</text><text x="${x1 - 30}" y="${my + 20}" fill="#9fb3d6" font-size="16" font-weight="800" text-anchor="middle">−</text><text x="${x1 - 26}" y="${my + 3}" fill="#9fb3d6" font-size="11" text-anchor="end">3V</text>`;
+      }
+      if (e.k !== BK) hit += `<line data-k="${e.k}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="30"/>`;
+    }
+    const used = new Set([BP, BM]); for (const e of edges) if (parts[e.k]) { used.add(e.a); used.add(e.b); }
+    for (let n = 0; n < COLS * ROWS; n++) {
+      const v = R && R.inS[n] ? R.V[n] : null, on = used.has(n);
+      nn += `<circle cx="${cx(n)}" cy="${cy(n)}" r="${on ? 6 : 3.5}" fill="${on ? (showV ? vcol(v) : '#eaf3ff') : 'rgba(215,232,255,.35)'}" stroke="${on ? '#06122e' : 'none'}" stroke-width="2"/>`;
+      if (showN && on && v != null && !(R && R.short)) nn += `<text x="${cx(n) + 8}" y="${cy(n) - 9}" fill="#eaf3ff" font-size="12" font-weight="700">${f1(v)}V</text>`;
+    }
+    $('#cw').innerHTML = w; $('#cn').innerHTML = nn; $('#ch').innerHTML = hit;
+    $('#cban').textContent = R && R.short ? 'ショート！ 導線だけで電池の＋と−がつながってる（豆電球を通らない道がある）' : '';
+    const nb = R ? R.bulbs.length : 0, lit = R ? R.bulbs.filter(b => b.lit).length : 0;
+    $('#creads').innerHTML = `<div>豆電球<b>${nb}</b> 個（光っている ${lit}）</div><div>電池から出る電流<b>${R && R.short ? '∞' : f1(R ? R.Ibat : 0)}</b> A</div>`;
+  }
+  // 電流の点
+  let phase = {}, lastT = 0;
+  function anim(t) {
+    if (!document.body.contains(svg)) return;
+    const dt = Math.min(0.05, (t - lastT) / 1000 || 0); lastT = t;
+    let h = '';
+    if (R) for (const e of edges) {
+      const I = R.cur[e.k]; if (I == null || !isFinite(I) && !R.short) continue;
+      const mag = R.short ? 50 : Math.abs(I); if (mag < 0.03) continue;
+      const sp = Math.min(90, 10 + 14 * mag), dir = (R.short ? (I >= 0 ? 1 : -1) : Math.sign(I));
+      phase[e.k] = ((phase[e.k] || 0) + sp * dt) % 17;
+      const x1 = cx(e.a), y1 = cy(e.a), x2 = cx(e.b), y2 = cy(e.b), L = Math.hypot(x2 - x1, y2 - y1);
+      for (let s = phase[e.k]; s < L; s += 17) { const u = dir > 0 ? s / L : 1 - s / L; h += `<circle cx="${(x1 + (x2 - x1) * u).toFixed(1)}" cy="${(y1 + (y2 - y1) * u).toFixed(1)}" r="2.6" fill="${R.short ? '#ff5a6e' : '#ffd66b'}"/>`; }
+    }
+    $('#cd').innerHTML = h; requestAnimationFrame(anim);
+  }
+  svg.addEventListener('click', ev => {
+    const k = ev.target.dataset && ev.target.dataset.k; if (!k) return;
+    if (tool === 'x' || parts[k] === tool) delete parts[k]; else parts[k] = tool;
+    update();
+  });
+  function update() { R = solve(); draw(); Q.check(R); }
+
+  const bulbsDv = s => s.bulbs.map(b => Math.abs(b.dv)).sort((a, b) => a - b);
+  const Q = Quests('circuit', [
+    { id: 'c1', title: '豆電球を1つ光らせよう', how: '電池の＋から出て、豆電球を通り、−に戻ってくる「ひと回りの道」を導線で作る。',
+      hint: '電池は左上の縦の辺。上が＋、下が−。豆電球を1つ置いて、その両はしを導線で電池の＋と−にそれぞれつなぐ。',
+      prog: s => s.short ? 'ショートしている。豆電球を通らない道を消そう' : s.bulbs.length ? (s.bulbs.some(b => b.lit) ? '' : '豆電球はあるけど、ひと回りの道ができていない') : 'まず豆電球を置こう',
+      ok: s => !s.short && s.bulbs.some(b => b.lit),
+      why: '電流が流れるのは、＋から−まで切れ目なくつながった「ひと回りの道（閉じた回路）」があるときだけ。色を見ると、＋につながった導線はどこまでも白（3 V）、−側は青（0 V）。高さが変わるのは豆電球のところだけ。' },
+    { id: 'c2', title: '豆電球2つを直列につなごう', pred: { q: '1つのときと比べて、それぞれの豆電球の明るさは？', opts: ['明るくなる', '同じ', '暗くなる'], ans: 2 },
+      how: '豆電球2つを、1本の道の上に続けて並べる（全部消すから始めると楽）。',
+      prog: s => `豆電球 ${s.bulbs.length} 個・光っている ${s.bulbs.filter(b => b.lit).length} 個${s.bulbs.length === 2 && s.bulbs.every(b => b.lit) && !near(bulbsDv(s)[0], 1.5, .06) ? '（いまは直列になっていない）' : ''}`,
+      ok: s => !s.short && s.bulbs.length === 2 && s.bulbs.every(b => b.lit) && bulbsDv(s).every(v => near(v, 1.5, .06)),
+      why: '電池が作る高さの差 3 V を、2つの豆電球で 1.5 V ずつ分けあう。1つあたりの坂がゆるいので電流も 1.5 A に減って、暗くなる。「数字を見る」をオンにすると、間の点の高さが 1.5 V になっているのが見える。' },
+    { id: 'c3', title: '豆電球2つを並列につなごう', pred: { q: '直列のときと比べて、それぞれの豆電球の明るさは？', opts: ['明るくなる（1つのときと同じ）', '直列と同じ', 'もっと暗くなる'], ans: 0 },
+      how: '豆電球2つを、別々の道に1つずつ置く。どちらの道も＋と−の間をつなぐように（はしご形）。',
+      prog: s => `豆電球 ${s.bulbs.length} 個・光っている ${s.bulbs.filter(b => b.lit).length} 個`,
+      ok: s => !s.short && s.bulbs.length === 2 && bulbsDv(s).every(v => near(v, 3, .06)),
+      why: '導線でつながったところは同じ高さ。どちらの豆電球も、片方のはしが＋（3 V）、もう片方が−（0 V）と同じ高さになるので、1つずつに 3 V まるごとかかる。だから1つのときと同じ明るさ。そのぶん電池からは2つ分の電流（6 A）が出ていく。' },
+    { id: 'c4', title: '3つ使って、1つだけ明るく・2つは暗くしよう', how: '豆電球を3つ使う。明るいのが1つ、同じくらい暗いのが2つになるように。',
+      hint: '並列にした2つの組を作って、それと直列にもう1つ置く。',
+      prog: s => `豆電球 ${s.bulbs.length} 個・光っている ${s.bulbs.filter(b => b.lit).length} 個`,
+      ok: s => { if (s.short || s.bulbs.length !== 3 || !s.bulbs.every(b => b.lit)) return false; const d = bulbsDv(s); return near(d[0], 1, .06) && near(d[1], 1, .06) && near(d[2], 2, .06); },
+      why: '並列の2つの組は、まとめると抵抗が半分（0.5 Ω）の1つとみなせる。直列の1 Ωとの組なので、3 V は 2 V と 1 V に分かれる。明るい1つを通った電流 2 A が、分かれ道で 1 A ずつに分かれる（キルヒホッフの第1法則：分かれ道で電流は消えない）。' },
+    { id: 'c5', title: '直列の豆電球の片方だけを、導線1本で消そう', pred: { q: '片方を消すと、残ったほうの明るさは？', opts: ['明るくなる', '同じ', '暗くなる'], ans: 0 },
+      how: '豆電球2つの直列を作ってから、片方の豆電球の横に、その豆電球を飛ばす導線を1本足す。',
+      prog: s => `豆電球 ${s.bulbs.length} 個・光っている ${s.bulbs.filter(b => b.lit).length} 個`,
+      ok: s => { if (s.short || s.bulbs.length !== 2) return false; const d = bulbsDv(s); return d[0] < 0.02 && near(d[1], 3, .06); },
+      why: '飛ばす導線を足すと、消えた豆電球の両はしが導線でつながって「同じ高さ」になる。坂がないので電流は流れない（電流は全部導線のほうを通る）。残ったほうに 3 V まるごとかかるので、明るくなる。' },
+    { id: 'c6', title: '並列の豆電球を3つにしよう', pred: { q: '電池から出る電流は、豆電球1つのときの何倍？', opts: ['1倍（変わらない）', '3倍', '1/3倍'], ans: 1 },
+      how: '豆電球3つを、それぞれ別の道に並列に置く。下の「電池から出る電流」を見ておこう。',
+      prog: s => `豆電球 ${s.bulbs.length} 個・電池から出る電流 ${s.short ? '∞' : f1(s.Ibat)} A`,
+      ok: s => !s.short && s.bulbs.length === 3 && bulbsDv(s).every(v => near(v, 3, .06)),
+      why: 'どの豆電球にも 3 V がかかって 3 A ずつ流れる。分かれ道で電流は消えないので、電池から出るのは 3 + 3 + 3 = 9 A、1つのとき（3 A）の3倍。並列に足すほど電池は大変になる（家のコンセントにたくさんつなぐとブレーカーが落ちるのと同じ）。' },
+  ], $('#cq'));
+  Q.start(); update(); requestAnimationFrame(anim);
+}
+
+// ---------- 2. コンデンサーの板を動かす ----------
+function capLab(root) {
+  let d = 1, conn = true, Qf = 1;
+  const val = () => { const C = 1 / d, Q = conn ? C : Qf, V = conn ? 1 : Qf * d, E = V / d; return { d, C, Q, V, E, U: Q * V / 2, conn, Qf }; };
+  root.innerHTML = `<div class="grid"><div><div class="panel">
+    <svg id="ksvg" viewBox="0 0 440 270"><g id="kg"></g></svg>
+    <div class="sl"><span>板の間隔 d</span><input type="range" id="kd" min="0.5" max="3" step="0.05" value="1"><output id="kdo"></output></div>
+    <div class="tools"><button class="btn" id="kconn"><span></span></button><button class="btn ghost" id="kreset" style="margin-left:auto"><span>はじめに戻す</span></button></div>
+    <div class="reads" id="kreads"></div>
+    <div class="legend">右の板は指でつまんで左右に動かせる。数字は「はじめ（d = 1、電池につないだ状態）」を 1 とした倍率。＋−の数は板の電荷 Q、矢印の本数は電場 E の強さ、右の棒は電位差 V（高さの差）。</div>
+  </div></div><div class="side"><div class="panel" id="kq"></div></div></div>`;
+  const svg = $('#ksvg'), XL = 170, PX = 60, YT = 55, YB = 205;
+  function draw() {
+    const s = val(), xr = XL + PX * d; let g = '';
+    // 導線と電池・スイッチ
+    const wc = conn ? '#eaf3ff' : 'rgba(215,232,255,.55)';
+    g += `<path d="M60 112 V30 H${XL - 6} V${YT}" fill="none" stroke="${wc}" stroke-width="4"/>`;
+    g += `<path d="M60 148 V240 H${xr + 6} V${YB}" fill="none" stroke="${wc}" stroke-width="4"/>`;
+    g += `<rect x="92" y="18" width="46" height="24" fill="#06122e"/>`; // スイッチの切れ目
+    g += `<circle cx="96" cy="30" r="4" fill="#eaf3ff"/><circle cx="134" cy="30" r="4" fill="#eaf3ff"/>`;
+    g += conn ? `<line x1="96" y1="30" x2="134" y2="30" stroke="#eaf3ff" stroke-width="4"/>` : `<line x1="96" y1="30" x2="128" y2="10" stroke="#ff5a6e" stroke-width="4" stroke-linecap="round"/>`;
+    g += `<rect id="ksw" x="84" y="4" width="62" height="40" fill="transparent" style="cursor:pointer"/>`;
+    g += `<text x="115" y="58" fill="${conn ? '#9fb3d6' : '#ff5a6e'}" font-size="12" text-anchor="middle">${conn ? 'つないでいる' : '外した'}</text>`;
+    g += `<line x1="38" y1="112" x2="82" y2="112" stroke="#fff" stroke-width="4"/><line x1="48" y1="148" x2="72" y2="148" stroke="#fff" stroke-width="8"/><rect x="56" y="114" width="8" height="32" fill="#06122e"/>`;
+    g += `<text x="30" y="108" fill="#fff" font-size="15" font-weight="800">＋</text><text x="30" y="160" fill="#9fb3d6" font-size="15" font-weight="800">−</text><text x="20" y="135" fill="#9fb3d6" font-size="11">電池</text>`;
+    // 電場の矢印
+    const m = Math.max(1, Math.min(14, Math.round(5 * s.E)));
+    for (let j = 0; j < m; j++) {
+      const y = YT + 10 + (YB - YT - 20) * (m === 1 ? .5 : j / (m - 1)), x1 = XL + 8, x2 = xr - 8;
+      if (x2 - x1 > 14) g += `<line x1="${x1}" y1="${y}" x2="${x2 - 7}" y2="${y}" stroke="rgba(63,210,255,.75)" stroke-width="2"/><path d="M${x2} ${y} l-8 -4 v8z" fill="rgba(63,210,255,.9)"/>`;
+    }
+    // 板と電荷
+    g += `<rect x="${XL - 6}" y="${YT}" width="8" height="${YB - YT}" fill="#ffd66b"/>`;
+    g += `<rect x="${xr - 2}" y="${YT}" width="8" height="${YB - YT}" fill="#9fd0ff"/>`;
+    const n = Math.max(0, Math.min(22, Math.round(8 * s.Q)));
+    for (let j = 0; j < n; j++) { const y = YT + 6 + (YB - YT - 12) * (n === 1 ? .5 : j / (n - 1)); g += `<text x="${XL - 18}" y="${y + 4}" fill="#ffd66b" font-size="13" font-weight="800" text-anchor="middle">+</text><text x="${xr + 18}" y="${y + 4}" fill="#9fd0ff" font-size="13" font-weight="800" text-anchor="middle">−</text>`; }
+    g += `<rect id="kgrab" x="${xr - 22}" y="${YT - 10}" width="48" height="${YB - YT + 20}" fill="transparent" style="cursor:ew-resize"/>`;
+    g += `<path d="M${xr + 2} ${YB + 14} m-14 0 l6 -5 v10z M${xr + 2} ${YB + 14} m14 0 l-6 -5 v10z" fill="#3fd2ff" opacity=".8"/>`;
+    // d の目盛
+    g += `<line x1="${XL}" y1="${YT - 14}" x2="${xr + 2}" y2="${YT - 14}" stroke="#9fb3d6" stroke-width="1.5"/><text x="${(XL + xr) / 2}" y="${YT - 19}" fill="#9fb3d6" font-size="12" text-anchor="middle">d</text>`;
+    // 高さの棒（電位差 V）
+    const hb = Math.min(190, 60 * s.V);
+    g += `<rect x="405" y="${240 - hb}" width="18" height="${hb}" fill="rgba(63,210,255,.35)" stroke="#3fd2ff"/><text x="414" y="${232 - hb}" fill="#3fd2ff" font-size="13" font-weight="800" text-anchor="middle">V</text><line x1="398" y1="180" x2="430" y2="180" stroke="rgba(215,232,255,.35)" stroke-dasharray="3 3"/><text x="398" y="176" fill="#5f7296" font-size="10" text-anchor="end">はじめ</text>`;
+    $('#kg').innerHTML = g;
+    $('#kd').value = d; $('#kdo').textContent = f2(d) + ' 倍';
+    $('#kconn').querySelector('span').textContent = conn ? '電池を外す' : '電池につなぐ';
+    $('#kreads').innerHTML = [['間隔 d', s.d], ['容量 C', s.C], ['電荷 Q', s.Q], ['電位差 V', s.V], ['電場 E', s.E], ['エネルギー U', s.U * 2]].map(([k, v]) => `<div>${k}<b>×${f2(v)}</b></div>`).join('');
+    $('#ksw').onclick = toggle;
+  }
+  function toggle() { if (conn) { Qf = 1 / d; conn = false; } else conn = true; update(); }
+  $('#kconn').onclick = toggle;
+  $('#kreset').onclick = () => { d = 1; conn = true; Qf = 1; update(); };
+  $('#kd').oninput = e => { d = +e.target.value; update(); };
+  let drag = false;
+  svg.addEventListener('pointerdown', ev => { if (ev.target.id === 'kgrab') { drag = true; svg.setPointerCapture(ev.pointerId); } });
+  svg.addEventListener('pointermove', ev => { if (!drag) return; const p = svgPoint(svg, ev); d = Math.max(.5, Math.min(3, snap((p.x - XL) / PX))); update(); });
+  svg.addEventListener('pointerup', () => drag = false); svg.addEventListener('pointercancel', () => drag = false);
+  function update() { draw(); Q.check(val()); }
+  const fromStart = s => near(s.Qf, 1, .03);
+  const Q = Quests('cap', [
+    { id: 'k1', title: '電池につないだまま、間隔を2倍に', pred: { q: '板の電荷 Q はどうなる？', opts: ['2倍', 'そのまま', '半分'], ans: 2 },
+      how: '電池につないだまま、右の板を引いて d を 2.00 倍にする。',
+      prog: s => s.conn ? `いま d = ${f2(s.d)} 倍・Q = ${f2(s.Q)} 倍` : 'いまは電池を外している。つないでから',
+      ok: s => s.conn && near(s.d, 2, .03),
+      why: '電池につないでいる＝板の高さの差 V が電池の分で固定。C は d に反比例（C = εS/d）なので半分。Q = CV も半分。減った電荷は消えたのではなく、導線を通って電池に戻った。' },
+    { id: 'k2', title: '電池を外してから、間隔を2倍に', pred: { q: '電位差 V（高さの差）はどうなる？', opts: ['2倍', 'そのまま', '半分'], ans: 0 },
+      how: '「はじめに戻す」→「電池を外す」→ 右の板を引いて d を 2.00 倍にする。',
+      prog: s => s.conn ? 'まず電池を外す' : !fromStart(s) ? 'd = 1 のときに外してね（はじめに戻すから）' : `いま d = ${f2(s.d)} 倍・V = ${f2(s.V)} 倍`,
+      ok: s => !s.conn && fromStart(s) && near(s.d, 2, .03),
+      why: '電池を外すと、電荷の逃げ道がない＝Q が固定。C は半分になるので、V = Q/C は2倍。坂（電場）の強さは同じまま、坂の長さが2倍になったので高さの差も2倍（V = Ed）。' },
+    { id: 'k3', title: '外したまま広げたとき、電場は？', pred: { q: '電池を外したまま d を2倍にすると、電場 E は？', opts: ['2倍', 'そのまま', '半分'], ans: 1 },
+      how: '電池を外した状態（d = 1 で外す）から、d を 2.00 倍にして矢印の本数を見る。',
+      prog: s => s.conn ? 'まず電池を外す' : !fromStart(s) ? 'd = 1 のときに外してね' : `いま d = ${f2(s.d)} 倍・E = ${f2(s.E)} 倍`,
+      ok: s => !s.conn && fromStart(s) && near(s.d, 2, .03),
+      why: '板の電場は、板の電荷の面密度だけで決まって距離によらない（第2回-9 ガウスの法則の平面）。Q が固定なら E もそのまま。矢印の本数は変わらず、長くなるだけ。' },
+    { id: 'k4', title: '電池につないだまま、間隔を半分に', pred: { q: '電場 E はどうなる？', opts: ['2倍', 'そのまま', '半分'], ans: 0 },
+      how: '電池につないだまま、d を 0.50 倍にする。',
+      prog: s => s.conn ? `いま d = ${f2(s.d)} 倍・E = ${f2(s.E)} 倍` : '電池につないでから',
+      ok: s => s.conn && near(s.d, .5, .03),
+      why: 'V が固定のまま坂の長さ d が半分なので、坂は2倍急になる：E = V/d。板の電荷も2倍（C が2倍）で、電荷が増えたぶん電場が強い、と見ても同じ。' },
+    { id: 'k5', title: '外したまま広げたとき、エネルギーは？', pred: { q: '電池を外したまま d を2倍にすると、たくわえたエネルギー U は？', opts: ['2倍', 'そのまま', '半分'], ans: 0 },
+      how: 'd = 1 で電池を外し、d を 2.00 倍にする。',
+      prog: s => s.conn ? 'まず電池を外す' : !fromStart(s) ? 'd = 1 のときに外してね' : `いま U = ${f2(s.U * 2)} 倍`,
+      ok: s => !s.conn && fromStart(s) && near(s.d, 2, .03),
+      why: 'U = ½QV で、Q はそのまま、V が2倍なので U も2倍。増えたぶんは、＋と−で引きあう板を引きはがした手の仕事（第4回-6 極板の間にはたらく力）。' },
+    { id: 'k6', title: 'つないだまま広げたとき、エネルギーは？', pred: { q: '電池につないだまま d を2倍にすると、U は？', opts: ['2倍', 'そのまま', '半分'], ans: 2 },
+      how: '電池につないだまま d を 2.00 倍にする。',
+      prog: s => s.conn ? `いま U = ${f2(s.U * 2)} 倍` : '電池につないでから',
+      ok: s => s.conn && near(s.d, 2, .03),
+      why: 'V はそのまま、Q が半分なので U = ½QV も半分。手は板を引いて仕事をしたのに U は減る。そのぶんと減ったエネルギーは、電荷が電池に押し戻されて電池に充電されたかたちになる。「何が固定か」で答えが逆になる、いちばんの例。' },
+  ], $('#kq'));
+  Q.start(); update();
+}
+
+// ---------- 3. 同心球と接地（半径を動かす） ----------
+function sphereLab(root) {
+  let a = .75, b = 1.5, gnd = false, probe = null;
+  const S = 42, CX = 220, CY = 140, GY0 = 165, GS = 140; // 断面図とグラフの目盛（r=1 が 26px）
+  const st = () => { const q = gnd ? -a / b : 0; return { a, b, gnd, probe, q, Vin: q / a + 1 / b, Vsh: (1 + q) / b }; };
+  const Vr = (s, r) => r >= s.b ? (1 + s.q) / r : r >= s.a ? s.q / r + 1 / s.b : s.q / s.a + 1 / s.b;
+  root.innerHTML = `<div class="grid"><div><div class="panel">
+    <svg id="ssvg" viewBox="0 0 440 290"><g id="sg"></g></svg>
+    <svg id="sgr" viewBox="0 0 440 190"><g id="sgg"></g></svg>
+    <div class="sl"><span>内球 a</span><input type="range" id="sa" min="0.4" max="2.9" step="0.05"><output id="sao"></output></div>
+    <div class="sl"><span>外の殻 b</span><input type="range" id="sb" min="1" max="3.2" step="0.05"><output id="sbo"></output></div>
+    <div class="tools"><button class="btn" id="sgnd"><span></span></button><button class="btn ghost" id="sreset" style="margin-left:auto"><span>はじめに戻す</span></button></div>
+    <div class="reads" id="sreads"></div><div class="eq" id="seq"></div>
+    <div class="legend">外の殻に電荷 +Q。円のふちをつまむと半径が変わる。図の中をタップすると、その場所の高さ（電位）を下のグラフで測れる。グラフは断面図の真下に、同じ横位置でならべてある。数字は kQ = 1 の目盛。</div>
+  </div></div><div class="side"><div class="panel" id="sq"></div></div></div>`;
+  const svg = $('#ssvg');
+  function signs(r, n, ch, col, off) { let g = ''; for (let j = 0; j < n; j++) { const t = (j + .5) / n * Math.PI * 2 + (off || 0); g += `<text x="${(CX + r * Math.cos(t)).toFixed(1)}" y="${(CY + r * Math.sin(t) + 4).toFixed(1)}" fill="${col}" font-size="12" font-weight="800" text-anchor="middle">${ch}</text>`; } return g; }
+  function draw() {
+    const s = st(); let g = '';
+    const ra = a * S, rb = b * S;
+    // 接地の線（殻の小さな穴を通して地面へ）
+    if (gnd) { const yb = Math.min(CY + rb + 22, 272); g += `<line x1="${CX}" y1="${CY + ra}" x2="${CX}" y2="${yb}" stroke="#eaf3ff" stroke-width="3"/><path d="M${CX - 16} ${yb} h32 M${CX - 10} ${yb + 6} h20 M${CX - 4} ${yb + 12} h8" stroke="#eaf3ff" stroke-width="3"/>`; }
+    g += `<circle cx="${CX}" cy="${CY}" r="${rb}" fill="none" stroke="#9fd0ff" stroke-width="5"/>`;
+    if (gnd) g += `<rect x="${CX - 4}" y="${CY + rb - 4}" width="8" height="8" fill="#06122e"/><line x1="${CX}" y1="${CY + rb - 6}" x2="${CX}" y2="${CY + rb + 6}" stroke="#eaf3ff" stroke-width="3"/>`;
+    g += `<circle cx="${CX}" cy="${CY}" r="${ra}" fill="rgba(255,214,107,.18)" stroke="#ffd66b" stroke-width="3"/>`;
+    const nq = Math.round(Math.abs(s.q) * 12), no = Math.round((1 + s.q) * 12);
+    if (nq) { g += signs(Math.max(ra - 9, 4), nq, '−', '#9fd0ff'); g += signs(rb - 11, nq, '+', '#ffd66b', .2); }
+    g += signs(rb + 11, no, '+', '#ffd66b', .1);
+    g += `<circle cx="${CX + ra}" cy="${CY}" r="7" fill="#ffd66b" stroke="#06122e" stroke-width="2"/><circle cx="${CX + rb}" cy="${CY}" r="7" fill="#9fd0ff" stroke="#06122e" stroke-width="2"/>`;
+    g += `<text x="${CX + ra / 2}" y="${CY - 6}" fill="#ffd66b" font-size="12" text-anchor="middle">a</text><text x="${CX + rb - 10}" y="${CY - rb + 20}" fill="#9fd0ff" font-size="12">b</text>`;
+    if (probe != null) { const x = CX + probe * S; g += `<circle cx="${x}" cy="${CY}" r="5" fill="#fff"/><line x1="${x}" y1="${CY}" x2="${x}" y2="290" stroke="rgba(255,255,255,.5)" stroke-dasharray="3 4"/>`; }
+    $('#sg').innerHTML = g;
+    // グラフ
+    let gg = `<line x1="0" y1="${GY0}" x2="440" y2="${GY0}" stroke="rgba(215,232,255,.4)"/><text x="436" y="${GY0 + 16}" fill="#5f7296" font-size="11" text-anchor="end">0（地面と同じ高さ）</text><text x="6" y="16" fill="#9fb3d6" font-size="12">高さ（電位）</text>`;
+    gg += `<line x1="${CX - ra}" y1="8" x2="${CX - ra}" y2="${GY0}" stroke="rgba(255,214,107,.25)" stroke-dasharray="2 4"/><line x1="${CX + ra}" y1="8" x2="${CX + ra}" y2="${GY0}" stroke="rgba(255,214,107,.25)" stroke-dasharray="2 4"/><line x1="${CX - rb}" y1="8" x2="${CX - rb}" y2="${GY0}" stroke="rgba(159,208,255,.25)" stroke-dasharray="2 4"/><line x1="${CX + rb}" y1="8" x2="${CX + rb}" y2="${GY0}" stroke="rgba(159,208,255,.25)" stroke-dasharray="2 4"/>`;
+    let pth = '';
+    for (let x = 0; x <= 440; x += 2) { const r = Math.max(1e-3, Math.abs(x - CX) / S), v = Vr(s, r); pth += (x ? 'L' : 'M') + x + ' ' + (GY0 - v * GS).toFixed(1); }
+    gg += `<path d="${pth}" fill="none" stroke="#3fd2ff" stroke-width="3"/>`;
+    if (probe != null) { const x = CX + probe * S, v = Vr(s, probe), y = GY0 - v * GS; gg += `<line x1="${x}" y1="0" x2="${x}" y2="${GY0}" stroke="rgba(255,255,255,.5)" stroke-dasharray="3 4"/><circle cx="${x}" cy="${y}" r="5" fill="#fff"/><text x="${x + (x > 330 ? -8 : 8)}" y="${y - 8}" fill="#fff" font-size="13" font-weight="800" text-anchor="${x > 330 ? 'end' : 'start'}">${f2(v)}</text>`; }
+    $('#sgg').innerHTML = gg;
+    $('#sa').value = a; $('#sb').value = b; $('#sao').textContent = f2(a); $('#sbo').textContent = f2(b);
+    $('#sgnd').querySelector('span').textContent = gnd ? '接地を外す' : '内球を接地する';
+    $('#sreads').innerHTML = `<div>内球の電荷 q<b>${f2(s.q)}</b> Q</div><div>内球の高さ<b>${f2(s.Vin)}</b></div><div>殻の高さ<b>${f2(s.Vsh)}</b></div>`;
+    $('#seq').innerHTML = `内球の高さ ＝ <span class="p">殻が作る高さ kQ/b = ${f2(1 / b)}</span> ＋ <span class="m">内球が自分で作る高さ kq/a = ${f2(s.q / a)}</span> ＝ <b>${f2(s.Vin)}</b>${gnd ? '<br>接地 → この和を 0 にする q が流れこむ：q = −(a/b)Q' : ''}`;
+  }
+  const clampAB = () => { a = +(Math.round(a / .05) * .05).toFixed(2); b = +(Math.round(b / .05) * .05).toFixed(2); b = Math.max(1, Math.min(3.2, b)); a = Math.max(.4, Math.min(b - .3, a)); };
+  $('#sa').oninput = e => { a = +e.target.value; if (a > b - .3) b = Math.min(3.2, a + .3); clampAB(); update(); };
+  $('#sb').oninput = e => { b = +e.target.value; clampAB(); update(); };
+  $('#sgnd').onclick = () => { gnd = !gnd; update(); };
+  $('#sreset').onclick = () => { a = .75; b = 1.5; gnd = false; probe = null; update(); };
+  let drag = null, moved = false, down = null;
+  svg.addEventListener('pointerdown', ev => {
+    const p = svgPoint(svg, ev), r = Math.hypot(p.x - CX, p.y - CY);
+    down = p; moved = false;
+    const da = Math.abs(r - a * S), db = Math.abs(r - b * S);
+    drag = Math.min(da, db) < 14 ? (da <= db ? 'a' : 'b') : null;
+    if (drag) svg.setPointerCapture(ev.pointerId);
+  });
+  svg.addEventListener('pointermove', ev => {
+    if (!down) return; const p = svgPoint(svg, ev); if (Math.hypot(p.x - down.x, p.y - down.y) > 4) moved = true;
+    if (!drag || !moved) return; const r = Math.hypot(p.x - CX, p.y - CY) / S;
+    if (drag === 'a') a = snap(r); else b = snap(r); clampAB(); update();
+  });
+  svg.addEventListener('pointerup', ev => {
+    if (down && !moved) { const p = svgPoint(svg, ev); const r = Math.hypot(p.x - CX, p.y - CY) / S; probe = Math.min(r, 5.5); probe = Math.round(probe * 100) / 100; update(); }
+    drag = null; down = null;
+  });
+  svg.addEventListener('pointercancel', () => { drag = null; down = null; });
+  function update() { draw(); Q.check(st()); }
+  const Q = Quests('sphere', [
+    { id: 's1', title: '接地していない内球の高さを測ろう', pred: { q: '内球（電荷 0）の電位は？', opts: ['0', '0より高い', 'マイナス'], ans: 1 },
+      how: '接地しないまま、内球の中をタップして高さを測る。',
+      prog: s => s.gnd ? '接地を外してから' : s.probe == null ? '内球の中をタップ' : s.probe < s.a ? '' : `いま測っているのは内球の外（r = ${f2(s.probe)}）`,
+      ok: s => !s.gnd && s.probe != null && s.probe < s.a,
+      why: '内球に電荷が無くても、まわりの殻（+Q）が作る高さ kQ/b の「台地」の上に乗っているので、0 より高い。電位は見た目の高さではなく「その場所の数字」。殻の中に電荷が無ければ、殻の中はどこも殻と同じ高さ。' },
+    { id: 's2', title: '内球を接地しよう', pred: { q: '接地すると、内球の電荷 q は？', opts: ['0 のまま', 'プラスになる', 'マイナスになる'], ans: 2 },
+      how: '「内球を接地する」を押して、内球のまわりの符号と下の式を見る。',
+      prog: s => s.gnd ? '' : 'ボタンで接地する',
+      ok: s => s.gnd,
+      why: '接地＝高さを 0 にそろえる。殻が作る高さ kQ/b は + のままなので、和を 0 にするには内球が自分でマイナスの高さ kq/a を作るしかない。kQ/b + kq/a = 0 から q = −(a/b)Q。地面から − の電荷が流れこむ。' },
+    { id: 's3', title: '殻の内側の高さを測ろう', pred: { q: '接地なしで、内球と殻のあいだの点の電位は、殻と比べて？', opts: ['殻より高い', '殻と同じ', '殻より低い'], ans: 1 },
+      how: '接地を外して、内球と殻のあいだ（a と b の間）をタップする。',
+      prog: s => s.gnd ? '接地を外してから' : s.probe == null ? '内球と殻のあいだをタップ' : (s.probe > s.a && s.probe < s.b) ? '' : 'a と b のあいだをタップ',
+      ok: s => !s.gnd && s.probe != null && s.probe > s.a && s.probe < s.b,
+      why: '殻の中に電荷が無いと、殻の中には電場（坂）がない。坂がないので、殻の中は全部が殻の表面と同じ高さの「台地」。グラフでも殻の内側は平らになっている。' },
+    { id: 's4', title: '接地したまま、内球を大きくしよう', pred: { q: '内球を大きくすると、引きこむ電荷の大きさ |q| は？', opts: ['増える', '変わらない', '減る'], ans: 0 },
+      how: '接地したまま、内球の半径 a を殻に近づける（a/b を 0.8 以上に）。',
+      prog: s => s.gnd ? `a/b = ${f2(s.a / s.b)}・q = ${f2(s.q)} Q` : '接地してから',
+      ok: s => s.gnd && s.a / s.b >= 0.8,
+      why: 'q = −(a/b)Q。大きい球は、同じ電荷でも自分の作る高さ kq/a が小さい。殻の高さ kQ/b を打ち消すには、たくさん電荷を呼びこまないといけない。a → b でほぼ −Q（殻と同じ大きさ）になる。' },
+    { id: 's5', title: '接地したまま、殻を大きくしよう', pred: { q: '殻を大きくすると、引きこむ電荷の大きさ |q| は？', opts: ['増える', '変わらない', '減る'], ans: 2 },
+      how: '接地したまま、殻の半径 b を大きくする（a/b を 0.3 以下に）。',
+      prog: s => s.gnd ? `a/b = ${f2(s.a / s.b)}・q = ${f2(s.q)} Q` : '接地してから',
+      ok: s => s.gnd && s.a / s.b <= 0.3,
+      why: '殻が大きいほど、殻が中に作る高さ kQ/b は低い。打ち消す量が少なくてすむので |q| は減る。' },
+    { id: 's6', title: '半径を2倍にしてみよう', pred: { q: '接地なしで、殻の半径を 1.5 → 3 にすると内球の高さは？', opts: ['2倍', 'そのまま', '半分'], ans: 2 },
+      how: '「はじめに戻す」（b = 1.50）から、接地しないまま殻の半径 b を 3.00 にする。',
+      prog: s => s.gnd ? '接地を外してから' : `b = ${f2(s.b)}・内球の高さ ${f2(s.Vin)}`,
+      ok: s => !s.gnd && near(s.b, 3, .03),
+      why: '殻の電位は kQ/b。同じ電荷でも半径が2倍なら高さは半分。同じ高さにするのに2倍の電荷が入る＝大きい球ほど電気容量 C = Q/V が大きい（孤立球なら C = 4πε₀R）。' },
+  ], $('#sq'));
+  Q.start(); update();
+}
+
+// ---------- タブ ----------
+const LABS = [
+  { id: 'circuit', name: '回路をつなぐ', fn: circuitLab, q: ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'] },
+  { id: 'cap', name: 'コンデンサーの板', fn: capLab, q: ['k1', 'k2', 'k3', 'k4', 'k5', 'k6'] },
+  { id: 'sphere', name: '同心球と接地', fn: sphereLab, q: ['s1', 's2', 's3', 's4', 's5', 's6'] },
+];
+const curLab = () => LABS.find(x => x.id === (location.hash || '#circuit').slice(1)) || LABS[0];
+function tabs() {
+  const L = curLab();
+  $('#tabs').innerHTML = LABS.map(x => `<a class="tab ${x === L ? 'on' : ''}" href="#${x.id}" style="text-decoration:none"><span>${x.name}<small>${x.q.filter(k => ST.done[k]).length}/${x.q.length}</small></span></a>`).join('');
+}
+function show() { tabs(); curLab().fn($('#app')); }
+addEventListener('hashchange', show);
+show();
+</script>
+</body>
+</html>
